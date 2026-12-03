@@ -22,15 +22,17 @@ Its id is the answer, on stdout; the rest of what is said goes to stderr.
 
 base is Ubuntu with Python, Node.js, the coding agents, Docker and Chrome. A setting given
 replaces that part of the template's settings: --allow and --deny its egress, each --env
-its whole environment, and a timer its lifecycle, whose other timers take their defaults.
---deny without --allow keeps every other host open.`,
+its whole environment, and a timer or --lifetime its lifecycle, whose other timers take their
+defaults. --lifetime deletes it that long after it is made, however busy it is. --deny
+without --allow keeps every other host open.`,
 		Example: `  pethost sandbox new
   pethost sandbox new --name api-dev
   pethost sandbox new --size large --label user=42
   pethost sandbox new --template my-app --public-port 3000
   pethost sandbox new --allow pypi.org --allow files.pythonhosted.org
   pethost sandbox new --env ANTHROPIC_API_KEY=secret:anthropic
-  pethost sandbox new --pause-after 1m --stop-after 10m --delete-after 24h`,
+  pethost sandbox new --pause-after 1m --stop-after 10m --delete-after 24h
+  pethost sandbox new --lifetime 2h`,
 		Args: cobra.NoArgs,
 	}
 	settings := addSettingsFlags(cmd.Flags())

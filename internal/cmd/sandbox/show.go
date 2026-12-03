@@ -17,8 +17,8 @@ func showCommand(a *app.App) *cobra.Command {
 		Use:   "show <id>",
 		Short: "One sandbox: its state, size, ports, how to reach it and what it has cost",
 		Long: `Shows one sandbox as it is now: its state and why, its size and template, what its
-lifecycle makes of it next and when, its SSH command and its page in the panel, its public
-ports and what it has used so far.`,
+lifecycle makes of it next and when, its lifetime, its SSH command and its page in the panel,
+its public ports and what it has used so far.`,
 		Example: `  pethost sandbox show k7f3q2xy0a1b2c3d
   pethost sandbox show api-dev --json`,
 		Args:              cobra.ExactArgs(1),
@@ -58,7 +58,10 @@ func printSandbox(a *app.App, sandbox *sandboxes.Sandbox) {
 		table.Row("", ui.Clean(sandbox.StateMessage))
 	}
 	if sandbox.NextState != sandboxes.SandboxStateUnspecified {
-		table.Row("next", word(sandbox.NextState)+" "+out.When(sandbox.NextStateTime)+", unless something happens in it")
+		table.Row("next", nextLine(out, sandbox))
+	}
+	if lifetime := lifetimeOf(sandbox); lifetime > 0 {
+		table.Row("lifetime", secondsWords(lifetime)+" from its create, busy or idle")
 	}
 	table.Row("size", fmt.Sprintf("%s, disk %d GiB", word(sizeOf(sandbox)), sandbox.DiskGib))
 	table.Row("template", ui.Clean(sandbox.Template))
@@ -93,6 +96,24 @@ func stateLine(out *ui.Stream, sandbox *sandboxes.Sandbox) string {
 		line += fmt.Sprintf(", its disk fetched: %s of %s", ui.Size(uint64(restore.FetchedBytes)), ui.Size(uint64(restore.TotalBytes)))
 	}
 	return line
+}
+
+// nextLine is what a sandbox's lifecycle makes of it next, when, and on what: "paused today at
+// 14:32, unless something happens in it", or the end of its lifetime, which nothing holds off.
+func nextLine(out *ui.Stream, sandbox *sandboxes.Sandbox) string {
+	line := word(sandbox.NextState) + " " + out.When(sandbox.NextStateTime)
+	if sandbox.NextStateReason == sandboxes.StateReasonLifetime {
+		return line + ", the end of its lifetime, whatever happens in it"
+	}
+	return line + ", unless something happens in it"
+}
+
+// lifetimeOf is a sandbox's lifetime in seconds, 0 without one.
+func lifetimeOf(sandbox *sandboxes.Sandbox) uint32 {
+	if sandbox.Settings == nil || sandbox.Settings.Lifecycle == nil || sandbox.Settings.Lifecycle.DeleteAfterSeconds == nil {
+		return 0
+	}
+	return *sandbox.Settings.Lifecycle.DeleteAfterSeconds
 }
 
 // usageWords is what a sandbox has used, and what it was charged in its workspace's currency,

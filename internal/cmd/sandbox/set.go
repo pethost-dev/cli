@@ -28,6 +28,7 @@ name another sandbox has changes nothing. The answer is the settings' new revisi
 		Example: `  pethost sandbox set k7f3q2xy0a1b2c3d --name api-dev
   pethost sandbox set api-dev --size large --grow-disk
   pethost sandbox set k7f3q2xy0a1b2c3d --pause-after 0 --stop-after 2h
+  pethost sandbox set k7f3q2xy0a1b2c3d --lifetime 0
   pethost sandbox set k7f3q2xy0a1b2c3d --allow pypi.org --allow files.pythonhosted.org
   pethost sandbox set k7f3q2xy0a1b2c3d --env DEBUG=1 --env OPENAI_API_KEY=secret:openai`,
 		Args:              cobra.ExactArgs(1),

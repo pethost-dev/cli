@@ -18,11 +18,11 @@ import (
 type settingsFlags struct {
 	flags *pflag.FlagSet
 
-	size                               string
-	pauseAfter, stopAfter, deleteAfter time.Duration
-	wakeWhenStopped                    bool
-	allow, deny                        []string
-	env                                []string
+	size                                         string
+	pauseAfter, stopAfter, deleteAfter, lifetime time.Duration
+	wakeWhenStopped                              bool
+	allow, deny                                  []string
+	env                                          []string
 }
 
 // addSettingsFlags adds the flags of the settings to a command's flags.
@@ -32,6 +32,7 @@ func addSettingsFlags(flags *pflag.FlagSet) *settingsFlags {
 	flags.DurationVar(&f.pauseAfter, "pause-after", 0, "pause it after this long idle, as 5m; 0 = never (default 5m)")
 	flags.DurationVar(&f.stopAfter, "stop-after", 0, "stop it after this long idle, as 30m; 0 = never (default 30m)")
 	flags.DurationVar(&f.deleteAfter, "delete-after", 0, "delete it after this long idle, as 24h; 0 = never (the default)")
+	flags.DurationVar(&f.lifetime, "lifetime", 0, "delete it this long after its create, busy or idle, as 2h; 0 = never (the default)")
 	flags.BoolVar(&f.wakeWhenStopped, "wake-when-stopped", false, "a call, an SSH login or a request to a port starts it when stopped, as when paused")
 	flags.StringArrayVar(&f.allow, "allow", nil, `a host it may connect to: "*", pypi.org, *.github.com, github.com:22, an IP or a CIDR (again for more)`)
 	flags.StringArrayVar(&f.deny, "deny", nil, "a host it may never connect to, which wins over --allow (again for more)")
@@ -73,9 +74,10 @@ func (f *settingsFlags) apply(settings, base *sandboxes.SandboxSettings) error {
 	return nil
 }
 
-// lifecycle is the lifecycle group with the timers given put over base; nil when none was.
+// lifecycle is the lifecycle group with the timers and the lifetime given put over base; nil
+// when none was.
 func (f *settingsFlags) lifecycle(base *sandboxes.Lifecycle) (*sandboxes.Lifecycle, error) {
-	if !f.changed("pause-after", "stop-after", "delete-after", "wake-when-stopped") {
+	if !f.changed("pause-after", "stop-after", "delete-after", "lifetime", "wake-when-stopped") {
 		return nil, nil
 	}
 	lifecycle := &sandboxes.Lifecycle{}
@@ -91,6 +93,7 @@ func (f *settingsFlags) lifecycle(base *sandboxes.Lifecycle) (*sandboxes.Lifecyc
 		{"pause-after", f.pauseAfter, func(s uint32) { lifecycle.PauseAfterIdleSeconds = new(s) }},
 		{"stop-after", f.stopAfter, func(s uint32) { lifecycle.StopAfterIdleSeconds = new(s) }},
 		{"delete-after", f.deleteAfter, func(s uint32) { lifecycle.DeleteAfterIdleSeconds = s }},
+		{"lifetime", f.lifetime, func(s uint32) { lifecycle.DeleteAfterSeconds = new(s) }},
 	} {
 		if !f.changed(timer.flag) {
 			continue
