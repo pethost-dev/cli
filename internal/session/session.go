@@ -1,8 +1,7 @@
 // Package session is this computer's side of a program's session over SSH, which internal/remote
 // runs: at a terminal the keyboard and the screen are the program's, raw, with the window's size
 // and TERM; with stdin piped the program gets no terminal, and what it prints is cleaned like
-// any other text from elsewhere before a person's terminal shows it. pethost shell and pethost
-// sandbox shell are sessions.
+// any other text from elsewhere before a person's terminal shows it. pethost shell is one.
 package session
 
 import (
@@ -16,12 +15,11 @@ import (
 	"github.com/pethost-dev/cli/internal/ui"
 )
 
-// Run runs the login shell on the connection, or command when it is not empty, until it exits,
-// and returns its exit status as remote's Shell does: remote.ErrLost = the connection ended
-// first. The terminal is the person's again when it returns.
-func Run(ctx context.Context, screen *ui.Screen, conn *remote.Conn, command string) (int, error) {
+// Run runs the login shell on the connection until it exits, and returns its exit status as
+// remote's Shell does: remote.ErrLost = the connection ended first. The terminal is the person's
+// again when it returns.
+func Run(ctx context.Context, screen *ui.Screen, conn *remote.Conn) (int, error) {
 	local, giveBack := localSide(screen)
-	local.Command = command
 	defer giveBack()
 
 	status, err := conn.Shell(ctx, local)

@@ -6,9 +6,9 @@ import (
 	"github.com/pethost-dev/cli/internal/ui"
 )
 
-// A command that runs a program elsewhere (pethost run, pethost sandbox run, a shell) exits as
-// the program did, so its own ends need codes no program is likely to use: the ones `timeout`
-// and `docker run` gave these meanings.
+// A command that runs a program elsewhere (pethost run, pethost shell) exits as the program did,
+// so its own ends need codes no program is likely to use: the ones `timeout` and `docker run`
+// gave these meanings.
 const (
 	ExitTimedOut = 124 // The program was stopped at its timeout.
 	ExitOwn      = 125 // The CLI's own failure: the program did not run, or its end is not known.

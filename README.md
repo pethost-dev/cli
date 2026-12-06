@@ -38,7 +38,6 @@ Every screen below is the real output of the command above it. The project is a 
 - [How do I go back a version?](#how-do-i-go-back-a-version)
 - [How do I deploy from GitHub?](#how-do-i-deploy-from-github)
 - [How do I deploy from CI?](#how-do-i-deploy-from-ci)
-- [How do I run code in a sandbox?](#how-do-i-run-code-in-a-sandbox)
 - [How do I use it with an AI agent?](#how-do-i-use-it-with-an-ai-agent)
 - [Every command](#every-command)
 
@@ -423,73 +422,6 @@ https://recipes.sam.pethost.app
 Only the address is on stdout, so `url=$(pethost deploy)` holds it. Everything else is on
 stderr. A deploy that failed exits 1 and prints why.
 
-## How do I run code in a sandbox?
-
-[Agent Sandboxes](https://pethost.dev/sandboxes/) are Linux microVMs, each a Firecracker VM with
-its own kernel, to run code, coding agents and a desktop in. `pethost sandbox`, or `pethost sbx`,
-makes and drives them, in a workspace of sandboxes of your account.
-
-<!-- The outputs of this section are from the sandboxes' test stand on 2026-11-21, whose
-addresses they show: run them again against console.pethost.dev before the release that brings
-`pethost sandbox`, and put that run's output here. The agent's has not been taken yet. -->
-
-```
-$ pethost sandbox new
-✓ Made sandbox w6r0v0csyih1dfs7: default, running, from base@15, in <1 s
-w6r0v0csyih1dfs7
-Next:   pethost sandbox run w6r0v0csyih1dfs7 -- <command>   ·   pethost sandbox shell w6r0v0csyih1dfs7
-
-$ pethost sandbox cp ./app w6r0v0csyih1dfs7:app
-✓ Copied ./app to w6r0v0csyih1dfs7:app · 2 KB in <1 s
-
-$ pethost sandbox run w6r0v0csyih1dfs7 -- python3 app/hello.py
-42
-```
-
-The id is the answer, alone on stdout, so a script keeps it: `id=$(pethost sandbox new)`. `run`
-writes the command's output as it comes and exits as the command did; Ctrl-C stops it, and `-d`
-leaves it running. `cp` copies a file of any size or a directory, either way, straight to the
-sandbox's server.
-
-```
-$ echo 'ls app' | pethost sandbox shell w6r0v0csyih1dfs7
-hello.py
-
-$ pethost sandbox show w6r0v0csyih1dfs7
-id         w6r0v0csyih1dfs7
-state      running since 22:47
-next       paused today at 22:52, unless something happens in it
-size       default, disk 20 GiB
-template   base@15
-labels     name=readme
-ssh        ssh w6r0v0csyih1dfs7@37-187-136-48.sslip.io -p 2222
-panel      http://localhost:50617/w/gyc2hqsh/sandboxes/w6r0v0csyih1dfs7
-used       running 1 s
-created    today at 22:47
-```
-
-`shell` opens a terminal in the sandbox over SSH, with nothing to install. A sandbox pauses
-after 5 minutes with nothing happening in it, keeping its memory and processes, and wakes in a
-moment at the next command, SSH login or request to one of its ports:
-
-```
-$ pethost sandbox pause w6r0v0csyih1dfs7
-w6r0v0csyih1dfs7   paused
-
-$ pethost sandbox ports w6r0v0csyih1dfs7 --open 8000
-8000   https://8000-w6r0v0csyih1dfs7.37-187-136-48.sslip.io
-```
-
-A coding agent in the sandbox takes a prompt, and what it writes comes to your terminal:
-
-```
-$ pethost sandbox agent w6r0v0csyih1dfs7 'Add a test for hello.py'
-```
-
-`pethost help sandbox` lists the rest: `set` changes a sandbox's size, lifecycle, egress or
-environment, `template save` keeps its files to start others from, and `secret`, `events`
-and `workspace` do what they say.
-
 ## How do I use it with an AI agent?
 
 The easiest way is the plugin, which needs no terminal. Tell your agent:
@@ -522,11 +454,11 @@ the same:
   | 4 | Try later: the project is busy, or the machine does not answer. |
   | 130 | Interrupted. |
 
-  `pethost run` and `pethost sandbox run` exit as the command did, 124 when it timed out and
-  125 when `pethost` itself failed.
+  `pethost run` exits as the command in the container did, 124 when it timed out and 125 when
+  `pethost` itself failed.
 
 - **`pethost api <Method> '<json>'`** calls any method of the
-  [API](https://pethost.dev/docs/api/), or of [Agent Sandboxes'](https://pethost.dev/docs/sandboxes/api/), raw.
+  [API](https://pethost.dev/docs/api/), raw.
 
 ## Every command
 
@@ -577,9 +509,6 @@ Workspaces
   workspaces    Your workspaces: each plan's machine, its size and what is free
   move          Move this folder's project to another workspace
 
-Agent Sandboxes
-  sandbox       Agent Sandboxes: microVMs for code, coding agents and a desktop
-
 The machine, and this program
   machine       The machine: its resources, SSH keys and open sessions
   login         Sign in, in the browser
@@ -609,13 +538,12 @@ Every command takes   -p <project>   -w <workspace>   --json   -y, --yes   -q   
   Rust.
 - [The API's reference](https://pethost.dev/docs/api/): every method, message and field.
 
-## App Platform: Docker Compose hosting at one flat price
+## Docker Compose hosting at one flat price
 
-Pethost has two products, sold apart. The App Platform is managed hosting for Docker Compose
-projects. A plan has a set size in CPU, memory and disk, at one flat price, for as many projects
-as fit. Pethost's software deploys them, gives them HTTPS addresses, keeps their request logs and
-backs them up every night. You run it through your agent or from a web panel: both show the same
-projects, logs and requests.
+Pethost is managed hosting for Docker Compose projects. A plan has a set size in CPU, memory and
+disk, at one flat price, for as many projects as fit. Pethost's software deploys them, gives them
+HTTPS addresses, keeps their request logs and backs them up every night. You run it through your
+agent or from a web panel: both show the same projects, logs and requests.
 
 - **Always on:** no cold starts, nothing sleeps, on every plan. Security updates install
   themselves.
@@ -636,7 +564,7 @@ projects, logs and requests.
 **Pricing.** Starter is €9.99 a month for 2 vCPU, 3 GB of memory and 30 GB of SSD. Grow is
 €17.99 for 4 vCPU, 6 GB and 60 GB. Scale is €59.99 for 8 vCPU, 30 GB and 200 GB. Prices are without
 VAT. Whatever the plan, you can try anything: as many projects, containers and databases as
-fit, nothing metered, and nothing billed on top. The App Platform has no free tier.
+fit, nothing metered, and nothing billed on top. There is no free tier.
 [See the plans](https://pethost.dev/#pricing).
 
 **Who it is for.** Solo developers and early startups who host several projects, bots or small
@@ -644,36 +572,7 @@ apps and want one fixed monthly bill, and people who build with an AI agent and 
 deploy and run what it wrote. It is not for large teams whose applications need several regions
 or autoscaling: a plan's size is the limit.
 
-## Agent Sandboxes: cloud VMs for AI agents, paused while they think
-
-Pethost Agent Sandboxes are Firecracker microVMs for AI agents, each with its own kernel and root
-inside. A sandbox starts in about 0.15 s, pauses with its memory and processes while the agent
-thinks, and wakes in 0.1 s at the next call. Commands, files, SSH, a desktop with Chrome, Claude
-Code and Codex installed, templates, an egress allow-list and API keys the sandbox never
-holds. In the EU.
-
-- **A VM per sandbox:** every sandbox is its own Firecracker microVM with its own Linux kernel,
-  root inside.
-- **Billed by the second** at its size's price: 2 vCPU, 4 GiB and 10 GiB for $0.018 an hour;
-  each run rounded up to a second, 10 s at least.
-- **Paused while idle:** it keeps its memory and processes at 30% of the running price, and the
-  next call wakes it in about 0.1 s, exactly where it was. Idle longer, it stops: its disk goes to
-  object storage at $0.03 per GiB a month of its own data. Nothing is deleted unless a timer says
-  so.
-- **Starts are free and unlimited:** creating and starting a stopped sandbox cost nothing, and no
-  plan counts them; one limit against abuse, 300 a minute, is the same for every workspace.
-- **API keys never enter a sandbox:** it sees a placeholder, and the egress proxy puts the key in
-  HTTPS request headers, only to the hosts named. An egress allow-list by domain, wildcard, IP or
-  CIDR; DNS answers only allowed names.
-
-**Pricing.** Plans from $20 a month without VAT, the price being usage it includes; a balance
-pays past it. A free trial: 7 days with $1 of usage. [See Agent Sandboxes](https://pethost.dev/sandboxes/).
-
-**Who it is for.** Companies and developers who build on agents: AI products that run the code
-their model writes, coding-agent tools, RL and eval teams, people who run Claude Code or Codex in
-the cloud.
-
-## How the App Platform compares
+## How Pethost compares
 
 | If you use | The difference |
 |---|---|
@@ -705,7 +604,6 @@ No. The web panel does the same, and shows the same projects, logs and requests.
 Yes. One DNS record, and the certificate comes by itself.
 
 **Is there a free tier?**
-No: App Platform plans start at €9.99 a month, and nothing sleeps. Agent Sandboxes has a free
-trial of 7 days with $1 of usage. Cancel any time:
+No: plans start at €9.99 a month, and nothing sleeps. Cancel any time:
 [refunds and cancellation](https://pethost.dev/refunds/) has the rules.
 

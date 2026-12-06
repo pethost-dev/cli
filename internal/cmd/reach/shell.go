@@ -90,7 +90,7 @@ func firstOf(args []string) string {
 
 // openShell runs the container's shell until it exits, and ends as it did.
 func openShell(ctx context.Context, a *app.App, conn *remote.Conn) error {
-	status, err := session.Run(ctx, a.UI, conn, "")
+	status, err := session.Run(ctx, a.UI, conn)
 	switch {
 	case errors.Is(err, remote.ErrLost):
 		return lostConnection(a, exitSessionBroke, "The connection to your machine was lost.")
