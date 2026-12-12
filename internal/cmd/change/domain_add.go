@@ -255,9 +255,9 @@ func withRoute(routes []pethost.Route, added pethost.Route) ([]pethost.Route, bo
 	return routes, true
 }
 
-// sayHost ends the command with how the address stands, by the machine's facts of it: why it
-// answers nobody, or the DNS record that is the person's to make while no certificate can come,
-// and on stdout the address itself.
+// sayHost ends the command with how the address stands, by the API's facts of it: why it answers
+// nobody, or, for a domain the person owns (Host.own_domain), the DNS record that is theirs to
+// make while its certificate cannot come yet, and on stdout the address itself.
 func (d *domainAdd) sayHost(project *pethost.Project, route pethost.Route) error {
 	if project == nil || d.a.JSON {
 		return nil
@@ -274,7 +274,7 @@ func (d *domainAdd) sayHost(project *pethost.Project, route pethost.Route) error
 	case host.UnavailableMessage != "":
 		screen.Problem("%s", ui.Clean(host.UnavailableMessage))
 	case served:
-	case host.CertificateSource == pethost.CertificateSourceAutomatic:
+	case host.OwnDomain && host.CertificateSource == pethost.CertificateSourceAutomatic:
 		d.sayRecord(host)
 	case host.CertificateSource == pethost.CertificateSourceNone:
 		screen.Info("  No certificate will come for it: it answers over plain HTTP only.")

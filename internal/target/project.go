@@ -263,15 +263,16 @@ func checkFile(ctx context.Context, a *app.App, file *File) error {
 // read's, which carries on without it: the run's own call says what is wrong.
 func completeOldFile(ctx context.Context, a *app.App, file *File) {
 	machine, err := a.Client().GetMachine(ctx, nil)
-	if err == nil && file.On(machine) == Current {
-		_ = writeWorkspace(file, machine)
+	if err != nil {
+		return
 	}
+	_ = writeWorkspace(file, machine)
 }
 
-// writeWorkspace writes a .pethost that names no workspace anew for the one whose machine has its
-// project (Current), as the first deploy writes it; a file that names one is left as it is.
+// writeWorkspace writes a .pethost that names no workspace anew for the workspace whose machine
+// has its project (Current), as the first deploy writes it; any other file is left as it is.
 func writeWorkspace(file *File, machine *pethost.GetMachineResponse) error {
-	if file.WorkspaceID != "" || machine.Workspace == nil {
+	if file.WorkspaceID != "" || machine.Workspace == nil || file.On(machine) != Current {
 		return nil
 	}
 	there, ok := FileFrom(file.Dir, machine, file.ProjectID)
