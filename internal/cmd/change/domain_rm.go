@@ -11,6 +11,7 @@ import (
 	"github.com/pethost-dev/cli/internal/app"
 	"github.com/pethost-dev/cli/internal/fail"
 	"github.com/pethost-dev/cli/internal/operation"
+	"github.com/pethost-dev/cli/internal/say"
 	"github.com/pethost-dev/cli/internal/target"
 	"github.com/pethost-dev/cli/internal/ui"
 )
@@ -94,8 +95,8 @@ func sayOpened(a *app.App, project *pethost.Project, removed []pethost.Route) {
 				return r.Service == service.Service && r.Port == port.ContainerPort
 			})
 			if leftOpen && port.Protocol == "tcp" {
-				a.UI.Info("  The compose file publishes %s's port %d, so it is open on the machine now, at port %d: without HTTPS, and without the project's password.",
-					ui.Clean(service.Service), port.ContainerPort, port.MachinePort)
+				a.UI.Info("  The compose file publishes %s's port %d, so it is open on the machine now, at %s: without HTTPS, and without the project's password.",
+					ui.Clean(service.Service), port.ContainerPort, say.MachinePort(port))
 			}
 		}
 	}

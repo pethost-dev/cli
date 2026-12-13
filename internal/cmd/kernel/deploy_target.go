@@ -76,9 +76,19 @@ func (d *deploy) sayNew() {
 // exists says whether the machine has a project of this id, by the list it gave when the
 // deploy began. A project made or deleted since is the machine's to refuse.
 func (d *deploy) exists(id string) bool {
-	return slices.ContainsFunc(d.machine.Projects, func(project pethost.ProjectSummary) bool {
+	return d.listed(id) != nil
+}
+
+// listed is the project of this id in the list the machine gave when the deploy began; nil =
+// none there.
+func (d *deploy) listed(id string) *pethost.ProjectSummary {
+	at := slices.IndexFunc(d.machine.Projects, func(project pethost.ProjectSummary) bool {
 		return project.ProjectID == id
 	})
+	if at < 0 {
+		return nil
+	}
+	return &d.machine.Projects[at]
 }
 
 // staleFile handles a .pethost that does not stand for a project of this machine: it is asked

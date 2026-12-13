@@ -5,47 +5,44 @@ import (
 	"errors"
 	"fmt"
 	"net/http"
-	"slices"
 	"strings"
 	"time"
 
 	pethost "github.com/pethost-dev/sdk/go"
 
 	"github.com/pethost-dev/cli/internal/operation"
+	"github.com/pethost-dev/cli/internal/say"
 	"github.com/pethost-dev/cli/internal/transfer"
 	"github.com/pethost-dev/cli/internal/ui"
 )
 
-// The first address. The machine gives it during the deploy (CreateProject): to each web port
-// the folder's compose file publishes, or to the one port a project that publishes none listens
-// on. This file says what was given, and tells a project left without an address how to give
-// it one; --private asks the machine to give none.
+// The addresses a deploy gives. Which ports get one is the machine's to decide, during the
+// deploy: what this deploy gave are the hosts the project has after it that it did not have when
+// it began. This file says where each leads, and tells a project left without an address how to
+// give it one; --private asks the machine to give a new project none.
 
-// sayAddress says, under a project's first good deploy, where each address the machine gave
-// leads; and under any deploy of a project that has none, why and how to give it one.
+// sayAddress says where each host this deploy gave the project leads; and under any deploy of a
+// project that has no address, how to give it one.
 func (d *deploy) sayAddress(result *operation.Result) {
 	project := result.Project
 	if project == nil {
 		return
 	}
 	if len(project.Routes) > 0 {
-		if !deployedWellBefore(project, result.Operation) {
-			d.sayRoutes(project)
-		}
+		d.sayRoutes(project)
 		return
 	}
 
-	listening := listeningPorts(project)
 	switch {
-	case listening == 0:
-		d.a.UI.Info("  No service of it listens on a port, so it has no address.")
+	case listeningPorts(project) == 0:
+		d.a.UI.Info("  No service of it listens on a TCP port, so it has no address.")
 	case d.private:
 		d.noAddress(project, "It has no public address, as --private asked. To give it one later:")
-		d.sayPublished(project)
-	case listening > 1 && !deployedWellBefore(project, result.Operation):
-		d.noAddress(project, "More than one port listens, so no address was given. Give it to the one that is the site:")
 	default:
 		d.noAddress(project, "It has no address. To give it one:")
+	}
+	if d.private {
+		d.sayPublished(project)
 	}
 }
 
@@ -54,15 +51,19 @@ func (d *deploy) sayAddress(result *operation.Result) {
 func (d *deploy) sayPublished(project *pethost.Project) {
 	for _, service := range project.Services {
 		for _, port := range service.PublishedPorts {
-			d.a.UI.Info("  The compose file publishes %s's port %d, so it is open on the machine all the same, at port %d.",
-				ui.Clean(service.Service), port.ContainerPort, port.MachinePort)
+			d.a.UI.Info("  The compose file publishes %s's port %s, so it is open on the machine all the same, at %s.",
+				ui.Clean(service.Service), say.PublishedPort(port), say.MachinePort(port))
 		}
 	}
 }
 
-// sayRoutes says where each host of the project leads: "web listens on 3000 → https://…".
+// sayRoutes says where each host this deploy gave the project leads, "web listens on 3000 →
+// https://…": the addresses the machine just gave, or a new project's own routes.
 func (d *deploy) sayRoutes(project *pethost.Project) {
 	said := map[string]bool{}
+	for _, host := range d.hostsBefore() {
+		said[host] = true
+	}
 	for _, route := range project.Routes {
 		if said[route.Host] {
 			continue
@@ -82,13 +83,12 @@ func hostURL(project *pethost.Project, host string) string {
 	return host
 }
 
-// deployedWellBefore says whether a deploy other than this one has succeeded, among those the
-// machine keeps: the project then had its chance at an address, and having none is a choice.
-func deployedWellBefore(project *pethost.Project, this *pethost.Operation) bool {
-	return slices.ContainsFunc(project.Operations, func(operation pethost.Operation) bool {
-		return operation.Kind == pethost.OperationKindDeploy && operation.Status == pethost.OperationStatusSucceeded &&
-			operation.OperationID != this.OperationID
-	})
+// hostsBefore are the hosts the project had when the deploy began: none for a new one.
+func (d *deploy) hostsBefore() []string {
+	if before := d.listed(d.project.ID); before != nil {
+		return before.Hosts
+	}
+	return nil
 }
 
 // listeningPorts is how many ports the project's services listen on.

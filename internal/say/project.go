@@ -54,3 +54,21 @@ func servicesRun(running, all int) string {
 	}
 	return fmt.Sprintf("%d of %d services run", running, all)
 }
+
+// PublishedPort is a container's port as the compose file publishes it on the machine: "3000",
+// or with its protocol when that is not TCP, "53/udp".
+func PublishedPort(port pethost.PublishedPort) string {
+	if port.Protocol == "tcp" {
+		return fmt.Sprint(port.ContainerPort)
+	}
+	return fmt.Sprintf("%d/%s", port.ContainerPort, port.Protocol)
+}
+
+// MachinePort is where a published port is open on the machine: "port 8080", or "a port Docker
+// picks" for one the compose file leaves to Docker.
+func MachinePort(port pethost.PublishedPort) string {
+	if port.MachinePort == 0 {
+		return "a port Docker picks"
+	}
+	return fmt.Sprintf("port %d", port.MachinePort)
+}

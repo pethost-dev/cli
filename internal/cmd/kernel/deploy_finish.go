@@ -13,9 +13,9 @@ import (
 	"github.com/pethost-dev/cli/internal/ui"
 )
 
-// How a deploy ends on the screen: what the machine did, in its words; the address the machine
-// gave a project that never had one; what the address answers; the URL alone on stdout; and
-// the next thing to type.
+// How a deploy ends on the screen: what the machine did, in its words; the addresses this
+// deploy gave the project; what the address answers; the URL alone on stdout; and the next
+// thing to type.
 
 func (d *deploy) finish(ctx context.Context, result *operation.Result) error {
 	words := operation.Words{Done: d.doneWords(result), Failed: "Deploy failed"}
