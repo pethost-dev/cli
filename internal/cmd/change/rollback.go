@@ -69,14 +69,13 @@ var rollbackWords = operation.Words{Doing: "Going back…", Failed: "Rollback fa
 // and goes back on that read: a deploy in between makes the machine refuse it, and it runs
 // again.
 func (r *rollback) run(ctx context.Context) error {
-	client := r.a.Client()
-	answer, err := client.GetProject(ctx, &pethost.GetProjectRequest{ProjectID: r.project.ID})
+	answer, err := r.a.Client().GetProject(ctx, &pethost.GetProjectRequest{ProjectID: r.project.ID})
 	if err != nil {
 		return err
 	}
 
 	if github, ok := githubSource(answer.Project); ok {
-		return r.toCommit(ctx, client, answer.Project, github)
+		return r.toCommit(ctx, answer.Project, github)
 	}
 	return r.toDeploy(ctx, answer.Project)
 }

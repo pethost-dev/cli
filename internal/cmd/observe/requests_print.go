@@ -26,7 +26,7 @@ func (r *requests) printTotals(answer *pethost.QueryHTTPTrafficResponse) {
 	}
 
 	parts := []string{out.Bold(ui.Plural(summary.RequestCount, "request")) + r.filterWords() + " " + during}
-	if r.status.class == 0 {
+	if r.status == 0 {
 		parts = append(parts, failedWords(out, summary))
 	}
 	parts = append(parts, "half answer within "+ui.Millis(summary.LatencyP50Ms)+", 95% within "+ui.Millis(summary.LatencyP95Ms))
@@ -37,8 +37,8 @@ func (r *requests) printTotals(answer *pethost.QueryHTTPTrafficResponse) {
 // /api in the path"; nothing when all were.
 func (r *requests) filterWords() string {
 	var words []string
-	if r.status.class != 0 {
-		words = append(words, "that answered "+r.status.words())
+	if r.status != 0 {
+		words = append(words, "that answered "+strings.ToLower(r.flags.status))
 	}
 	if r.flags.path != "" {
 		words = append(words, "with "+ui.Clean(r.flags.path)+" in the path")
@@ -83,7 +83,7 @@ func (r *requests) pathCells(out *ui.Stream, path pethost.HTTPPathTraffic) []str
 	}
 
 	cells := []string{name, ui.Plural(summary.RequestCount, "request")}
-	if r.status.class == 0 {
+	if r.status == 0 {
 		failed := ""
 		if summary.ServerErrorCount > 0 {
 			failed = out.Red(ui.Count(summary.ServerErrorCount) + " failed")
@@ -99,36 +99,24 @@ func pathName(method, path string) string {
 	return ui.Clean(method) + " " + ui.Clean(path)
 }
 
-// printLatest writes the latest requests, the newest last; titled when the totals stand above
-// them. With none to write it says so: looked and all say how far a search for one status went.
-func (r *requests) printLatest(answer *pethost.QueryHTTPTrafficResponse, titled bool, looked int, all bool) {
+// printLatest writes the latest requests, the newest last, titled where the totals stand above them:
+// not under -f, which shows no totals, so there it also says when there is none.
+func (r *requests) printLatest(answer *pethost.QueryHTTPTrafficResponse) {
 	out := r.a.UI.Out
-	if len(answer.Requests) == 0 {
-		if !titled {
-			r.sayNone(answer, looked, all)
+	switch {
+	case len(answer.Requests) == 0:
+		if r.flags.follow {
+			during := r.since.words(r.a.UI.Err, answer.EndTime.Sub(answer.StartTime))
+			r.a.UI.Info("No requests%s %s: new ones show here. Ctrl-C leaves.", r.filterWords(), during)
 		}
 		return
-	}
-	if titled {
+	case !r.flags.follow:
 		fmt.Fprintln(out, out.Bold("Latest requests"))
 	}
 
 	latest := slices.Clone(answer.Requests)
 	slices.Reverse(latest)
 	r.printer.page(latest)
-}
-
-// sayNone says that there is no request to list, on stderr. Under the totals, which said so
-// already, the caller skips it.
-func (r *requests) sayNone(answer *pethost.QueryHTTPTrafficResponse, looked int, all bool) {
-	said := "No requests" + r.filterWords() + " " + r.since.words(r.a.UI.Err, answer.EndTime.Sub(answer.StartTime))
-	if r.status.exact() && !all {
-		said = fmt.Sprintf("None of the newest %d requests that answered %dxx answered %d", looked, r.status.class, r.status.code)
-	}
-	if r.flags.follow {
-		said += ": new ones show here. Ctrl-C leaves"
-	}
-	r.a.UI.Info("%s.", said)
 }
 
 // A requestPrinter writes requests, one a line: "14:02:11  500  GET /api/search?q=soup   38 ms

@@ -13,21 +13,16 @@ import (
 // The machine then stops following the branch (the project is pinned), and the command says so
 // and how to follow it again.
 
-// toCommit goes back to a commit: the one named, else the newest one before the deployed commit
-// that was itself deployed well.
-func (r *rollback) toCommit(ctx context.Context, client *pethost.Client, project *pethost.Project, github pethost.GithubSource) error {
+// toCommit goes back to a commit: the one named, else that of the version before.
+func (r *rollback) toCommit(ctx context.Context, project *pethost.Project, github pethost.GithubSource) error {
 	sha := r.version
 	if sha == "" {
-		commits, err := client.ListCommits(ctx, &pethost.ListCommitsRequest{ProjectID: r.project.ID})
-		if err != nil {
-			return err
-		}
-		before := commitBefore(commits.Commits)
-		if before == nil {
-			return fail.Choice("None of the branch's newest commits before the deployed one was deployed: name the commit to go back to.").
+		kept := keptDeploys(project)
+		if len(kept) == 0 || kept[0].GithubCommit == nil {
+			return fail.Choice("The machine keeps no earlier deploy of another commit: name the commit to go back to.").
 				WithLead("See them:", "pethost rollback --list"+r.project.Flag())
 		}
-		sha = before.Sha
+		sha = kept[0].GithubCommit.Sha
 	}
 
 	done, err := deploy(ctx, r.a, r.project, r.noQueue, &pethost.DeployProjectRequest{
@@ -46,21 +41,6 @@ func (r *rollback) toCommit(ctx context.Context, client *pethost.Client, project
 		screen.Info("  Auto-deploy is off now: a push no longer deploys. To follow the branch again:  %s", screen.Err.Bold(follow))
 	}
 	return r.said(done)
-}
-
-// commitBefore is the newest commit older than the deployed one whose own deploy succeeded:
-// the version that ran before. nil = the page of commits holds none.
-func commitBefore(commits []pethost.BranchCommit) *pethost.GithubCommit {
-	pastDeployed := false
-	for _, commit := range commits {
-		switch {
-		case commit.Deployed:
-			pastDeployed = true
-		case pastDeployed && commit.Commit != nil && commit.LastDeploy != nil && commit.LastDeploy.Status == pethost.OperationStatusSucceeded:
-			return commit.Commit
-		}
-	}
-	return nil
 }
 
 // shownSha is how many characters of a commit's SHA a line shows.

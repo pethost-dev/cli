@@ -2,7 +2,6 @@ package observe
 
 import (
 	"context"
-	"fmt"
 	"iter"
 
 	pethost "github.com/pethost-dev/sdk/go"
@@ -55,7 +54,8 @@ type requests struct {
 	project target.Project
 	flags   requestFlags
 	since   since
-	status  statusFilter
+	// The API's status_class: a class of statuses, or one; 0 = any.
+	status  uint32
 	printer *requestPrinter
 }
 
@@ -85,7 +85,7 @@ func runRequests(cmd *cobra.Command, a *app.App, flags requestFlags) error {
 
 // filter is which requests the machine is asked for, in the query and in the stream alike.
 func (r *requests) filter() *pethost.HTTPTrafficFilter {
-	return &pethost.HTTPTrafficFilter{PathContains: r.flags.path, StatusClass: r.status.class}
+	return &pethost.HTTPTrafficFilter{PathContains: r.flags.path, StatusClass: r.status}
 }
 
 // latestRequests is how many of the latest requests are shown.
@@ -99,34 +99,23 @@ func (r *requests) past() (sequence uint64, err error) {
 		Filter:       r.filter(),
 		StartTime:    r.since.start,
 		LastSeconds:  r.since.lastSeconds,
-		RequestLimit: r.status.pageSize(latestRequests),
+		RequestLimit: latestRequests,
 	}
 	answer, err := r.client.QueryHTTPTraffic(r.ctx, request)
 	if err != nil {
 		return 0, err
 	}
 
-	// The stream goes on from the first page, whatever older pages are read after it.
-	sequence = answer.TailSequence
-	looked, all, err := r.status.pick(r.ctx, r.client, request, answer, latestRequests)
-	if err != nil {
-		return 0, err
-	}
 	if r.a.JSON {
-		return sequence, r.a.PrintJSON(answer)
+		return answer.TailSequence, r.a.PrintJSON(answer)
 	}
 
-	summarised := !r.flags.follow && !r.status.exact()
-	if summarised {
+	if !r.flags.follow {
 		r.printTotals(answer)
 		r.printPaths(answer.TopPaths)
 	}
-	r.printLatest(answer, summarised, looked, all)
-	if r.status.exact() && !r.flags.follow {
-		byClass := fmt.Sprintf("pethost requests --status %dxx%s", r.status.class, r.project.Flag())
-		r.a.UI.Info("The machine counts by class of status. Totals and busiest paths:  %s", r.a.UI.Err.Bold(byClass))
-	}
-	return sequence, nil
+	r.printLatest(answer)
+	return answer.TailSequence, nil
 }
 
 // follow prints each new request as it finishes, from the one after sequence on, until the
@@ -141,10 +130,7 @@ func (r *requests) follow(sequence uint64) error {
 			return nil
 		}
 		sequence = request.Sequence
-		switch {
-		case !r.status.takes(*request):
-			return nil
-		case r.a.JSON:
+		if r.a.JSON {
 			return r.a.PrintJSON(response)
 		}
 		r.printer.row(*request)

@@ -2,7 +2,6 @@ package workspace
 
 import (
 	"context"
-	"crypto/rand"
 	"errors"
 	"strings"
 
@@ -62,9 +61,6 @@ type move struct {
 	project target.Project
 	// The destination, as typed: an id or a name, which the API resolves.
 	to string
-	// The move's operation id, the same in every call: a call again with it answers the move
-	// that started, and starts nothing.
-	operationID string
 	// What it uses there instead of each database the flags name; the panel chooses for the
 	// others.
 	switches []pethost.DatabaseSwitch
@@ -83,7 +79,7 @@ func (m *move) run(ctx context.Context, to string) error {
 	if err != nil {
 		return err
 	}
-	m.project, m.to, m.operationID, m.switches = project, to, newOperationID(), switches
+	m.project, m.to, m.switches = project, to, switches
 
 	if err := m.ask(ctx); err != nil {
 		return err
@@ -93,7 +89,7 @@ func (m *move) run(ctx context.Context, to string) error {
 		return m.refused(err)
 	}
 
-	done, err := operation.Finish(ctx, m.a, m.project, &operation.Result{Operation: answer.Operation, Answer: answer}, words)
+	done, err := operation.Finish(ctx, m.a, m.project, &operation.Result{Operation: answer.Operation, Project: answer.Project, Answer: answer}, words)
 	if err != nil {
 		return err
 	}
@@ -129,13 +125,9 @@ func (m *move) ask(ctx context.Context) error {
 // its turn, unless --no-queue.
 func (m *move) start(ctx context.Context) (*pethost.MoveProjectResponse, error) {
 	return operation.Queue(ctx, m.a, m.project, *m.noQueue, func() (*pethost.MoveProjectResponse, error) {
-		return m.call(ctx, new(uint32(0)))
-	})
-}
-
-func (m *move) call(ctx context.Context, wait *uint32) (*pethost.MoveProjectResponse, error) {
-	return m.a.Client().MoveProject(ctx, &pethost.MoveProjectRequest{
-		ProjectID: m.project.ID, ToWorkspace: m.to, SwitchDatabases: m.switches, OperationID: m.operationID, WaitSeconds: wait,
+		return m.a.Client().MoveProject(ctx, &pethost.MoveProjectRequest{
+			ProjectID: m.project.ID, ToWorkspace: m.to, SwitchDatabases: m.switches, WaitSeconds: new(uint32(0)),
+		})
 	})
 }
 
@@ -154,9 +146,4 @@ func (m *move) refused(err error) error {
 	}
 	e.Lead, e.Next = "Move it to one of these:", strings.Join(commands, "\n")
 	return e
-}
-
-// newOperationID is a move's own operation id, as the API takes one: letters and digits.
-func newOperationID() string {
-	return "move-" + strings.ToLower(rand.Text())
 }

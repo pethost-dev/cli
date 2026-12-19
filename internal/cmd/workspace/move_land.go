@@ -18,17 +18,17 @@ import (
 // what stayed behind, the project's address alone on stdout, and what to type next.
 
 func (m *move) land(ctx context.Context, done *operation.Result) error {
-	machine, err := m.a.Client().GetMachine(ctx, &pethost.GetMachineRequest{Workspace: m.to})
+	to := m.to
+	if done.Project != nil {
+		to = done.Project.WorkspaceID // Where it is now: the name typed may be another's since.
+	}
+	machine, err := m.a.Client().GetMachine(ctx, &pethost.GetMachineRequest{Workspace: to})
 	if err != nil {
 		return err
 	}
 	m.rewriteFile(machine)
-	final := m.final(ctx)
 
 	if m.a.JSON {
-		if final != nil {
-			return m.a.PrintJSON(final)
-		}
 		return m.a.PrintJSON(done.Answer)
 	}
 
@@ -36,21 +36,10 @@ func (m *move) land(ctx context.Context, done *operation.Result) error {
 	if there.Source != target.FromFile && machine.Workspace != nil {
 		there.Workspace = machine.Workspace.WorkspaceID
 	}
-	m.say(machine, done, final)
+	m.say(machine, done)
 	m.showAddress(machine)
 	m.a.UI.Next("pethost status"+there.Flag(), "pethost open"+there.Flag())
 	return nil
-}
-
-// final is the move's own answer now that it ended, with the projects as they are there and
-// what changed, asked again by its operation id; nil when it did not come.
-func (m *move) final(ctx context.Context) *pethost.MoveProjectResponse {
-	answer, err := m.call(ctx, new(uint32(0)))
-	if err != nil {
-		m.a.Debugf("the move's answer, asked again: %s", err)
-		return nil
-	}
-	return answer
 }
 
 // rewriteFile writes the folder's .pethost for the workspace the project is in now, when it
@@ -71,7 +60,7 @@ func (m *move) rewriteFile(machine *pethost.GetMachineResponse) {
 // say writes how the move ended and what it changed, in the CLI's words: MoveMessage is written
 // for an agent ("add the person's with RunMachineAction add_ssh_key"). The project as it is in
 // the destination says its addresses there; the destination's facts say the rest.
-func (m *move) say(machine *pethost.GetMachineResponse, done *operation.Result, final *pethost.MoveProjectResponse) {
+func (m *move) say(machine *pethost.GetMachineResponse, done *operation.Result) {
 	screen := m.a.UI
 	where := ui.Clean(m.to)
 	if machine.Workspace != nil {
@@ -79,8 +68,8 @@ func (m *move) say(machine *pethost.GetMachineResponse, done *operation.Result, 
 	}
 	screen.Done("%s", fmt.Sprintf("%s moved to %s in %s", ui.Clean(m.project.ID), where, done.Took()))
 
-	if final != nil && final.Project != nil && machine.Workspace != nil {
-		sayChanges(screen, final.Project, machine.Workspace)
+	if done.Project != nil && machine.Workspace != nil {
+		sayChanges(screen, done.Project, machine.Workspace)
 	}
 	screen.Info("  Stayed behind: the operation history, logs, incidents and uptime, and the snapshots taken before the move.")
 	if m.project.Source == target.FromFile {
