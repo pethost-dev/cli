@@ -95,7 +95,6 @@ func restartMachine(ctx context.Context, a *app.App, when restartWhen) error {
 	if err := a.NeedSignIn(); err != nil {
 		return err
 	}
-	client := a.Client()
 
 	said := "now"
 	switch {
@@ -109,24 +108,16 @@ func restartMachine(ctx context.Context, a *app.App, when restartWhen) error {
 		return err
 	}
 
-	answer, err := client.RunMachineAction(ctx, &pethost.RunMachineActionRequest{
-		Action: pethost.RunMachineActionRestartMachine{RestartTime: when.moment, AtMaintenanceWindow: when.window},
+	action := pethost.RunMachineActionRestartMachine{RestartTime: when.moment, AtMaintenanceWindow: when.window}
+	return changeMachine(ctx, a, action, func(machine *pethost.Machine) {
+		// The machine says when it will be: later than asked while an operation or a backup runs.
+		if machine == nil || machine.ScheduledRestartTime.IsZero() {
+			a.UI.Done("Your machine restarts: it does not answer until it is back.")
+			return
+		}
+		a.UI.Done("Your machine restarts %s, once what runs then has ended.", a.UI.Err.When(machine.ScheduledRestartTime))
+		a.UI.Info("  No restart after all:  %s", a.UI.Err.Bold("pethost machine restart --cancel"))
 	})
-	if err != nil {
-		return err
-	}
-	if a.JSON {
-		return a.PrintJSON(answer)
-	}
-
-	// The machine says when it will be: later than asked while an operation or a backup runs.
-	if answer.Machine == nil || answer.Machine.ScheduledRestartTime.IsZero() {
-		a.UI.Done("Your machine restarts: it does not answer until it is back.")
-		return nil
-	}
-	a.UI.Done("Your machine restarts %s, once what runs then has ended.", a.UI.Err.When(answer.Machine.ScheduledRestartTime))
-	a.UI.Info("  No restart after all:  %s", a.UI.Err.Bold("pethost machine restart --cancel"))
-	return nil
 }
 
 func cancelRestart(ctx context.Context, a *app.App) error {
@@ -134,14 +125,7 @@ func cancelRestart(ctx context.Context, a *app.App) error {
 	if err := a.NeedSignIn(); err != nil {
 		return err
 	}
-	client := a.Client()
-	answer, err := client.RunMachineAction(ctx, &pethost.RunMachineActionRequest{Action: pethost.RunMachineActionCancelRestart(true)})
-	if err != nil {
-		return err
-	}
-	if a.JSON {
-		return a.PrintJSON(answer)
-	}
-	a.UI.Done("No restart of your machine is scheduled.")
-	return nil
+	return changeMachine(ctx, a, pethost.RunMachineActionCancelRestart(true), func(*pethost.Machine) {
+		a.UI.Done("No restart of your machine is scheduled.")
+	})
 }

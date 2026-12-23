@@ -3,11 +3,13 @@ package kernel
 import (
 	"context"
 	"fmt"
+	"path/filepath"
 	"slices"
 	"strings"
 
 	pethost "github.com/pethost-dev/sdk/go"
 
+	"github.com/pethost-dev/cli/internal/app"
 	"github.com/pethost-dev/cli/internal/operation"
 	"github.com/pethost-dev/cli/internal/target"
 	"github.com/pethost-dev/cli/internal/ui"
@@ -105,8 +107,26 @@ func (d *deploy) lastLines(project *pethost.Project) {
 		screen.Info("Next:   %s", strings.Join(next, "   ·   "))
 	}
 	if !d.create && d.packed.hasEnv {
-		screen.Info("To send this folder's .env:  %s", screen.Err.Bold("pethost env push"+d.project.Flag()))
+		screen.Info("To send this folder's .env:  %s", screen.Err.Bold(d.pushCommand()))
 	}
+}
+
+// pushCommand sends the deployed folder's .env to the project. By itself `pethost env push` does
+// where the .pethost it finds from here is that folder's (fromHere). Else the command names the
+// file, the project and the workspace, so that it sends these secrets nowhere else, whatever
+// folder and environment it is run in.
+func (d *deploy) pushCommand() string {
+	if d.project.Source == target.FromFile {
+		if found, err := filepath.EvalSymlinks(d.project.File.Dir); err == nil && found == d.dir {
+			return "pethost env push"
+		}
+	}
+
+	to := target.Project{ID: d.project.ID, Source: target.Picked}
+	if d.machine.Workspace != nil {
+		to.Workspace = d.machine.Workspace.WorkspaceID
+	}
+	return "pethost env push " + app.ShellWord(filepath.Join(d.dir, ".env")) + to.Flag()
 }
 
 // nextCommands are what to type after a deploy, the likeliest first: what is wrong when

@@ -108,7 +108,7 @@ func NewFile(dir string, machine *pethost.GetMachineResponse, projectID string) 
 // machine has no project of that id.
 func FileFrom(dir string, machine *pethost.GetMachineResponse, projectID string) (File, bool) {
 	file := NewFile(dir, machine, projectID)
-	project := file.summaryOn(machine)
+	project := Listed(machine, projectID)
 	if project == nil {
 		return File{}, false
 	}
@@ -137,8 +137,8 @@ const (
 
 // On says how the file stands to a machine, as GetMachine answered.
 func (f *File) On(machine *pethost.GetMachineResponse) State {
-	project := f.summaryOn(machine)
-	same := f.sameWorkspace(machine)
+	project := Listed(machine, f.ProjectID)
+	same := f.SameWorkspace(machine)
 
 	switch {
 	case same && project != nil && f.otherUID(project.UID):
@@ -153,10 +153,10 @@ func (f *File) On(machine *pethost.GetMachineResponse) State {
 	return Elsewhere
 }
 
-// summaryOn is the machine's project of the file's id; nil = it has none.
-func (f *File) summaryOn(machine *pethost.GetMachineResponse) *pethost.ProjectSummary {
+// Listed is the project of this id in the machine's list, as GetMachine answered; nil = none.
+func Listed(machine *pethost.GetMachineResponse, projectID string) *pethost.ProjectSummary {
 	at := slices.IndexFunc(machine.Projects, func(project pethost.ProjectSummary) bool {
-		return project.ProjectID == f.ProjectID
+		return project.ProjectID == projectID
 	})
 	if at < 0 {
 		return nil
@@ -170,9 +170,9 @@ func (f *File) otherUID(uid string) bool {
 	return f.UID != "" && uid != "" && uid != f.UID
 }
 
-// sameWorkspace says whether the machine is the one the file was written for: of the workspace
+// SameWorkspace says whether the machine is the one the file was written for: of the workspace
 // it names, or, in a file that names none, under its domain.
-func (f *File) sameWorkspace(machine *pethost.GetMachineResponse) bool {
+func (f *File) SameWorkspace(machine *pethost.GetMachineResponse) bool {
 	if f.WorkspaceID != "" && machine.Workspace != nil {
 		return machine.Workspace.WorkspaceID == f.WorkspaceID
 	}
@@ -217,14 +217,7 @@ func (f *File) notHere(state State, machine *pethost.GetMachineResponse) *fail.E
 // project checks it at no cost.
 func SameProject(a *app.App, project Project, got *pethost.Project, machine *pethost.GetMachineResponse) error {
 	file := project.File
-	if project.Source != FromFile || got == nil {
-		return nil
-	}
-	if file.WorkspaceID == "" {
-		_ = writeWorkspace(file, machine) // A read carries on without it, as completeOldFile's.
-		return nil
-	}
-	if !file.otherUID(got.UID) {
+	if project.Source != FromFile || got == nil || !file.otherUID(got.UID) {
 		return nil
 	}
 	return file.replaced(a, machine)

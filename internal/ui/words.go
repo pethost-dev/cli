@@ -143,18 +143,12 @@ func two(major int64, majorUnit string, minor int64, minorUnit string) string {
 
 // Rough is a duration in its largest unit alone, as "ago" wants it: "40 s", "5 min", "2 h", "3 d".
 func Rough(d time.Duration) string {
-	seconds := int64(d / time.Second)
-	switch {
-	case seconds < 1:
-		return "<1 s"
-	case seconds < 60:
-		return fmt.Sprintf("%d s", seconds)
-	case seconds < 3600:
-		return fmt.Sprintf("%d min", seconds/60)
-	case seconds < 86400:
-		return fmt.Sprintf("%d h", seconds/3600)
+	for _, unit := range []time.Duration{24 * time.Hour, time.Hour, time.Minute} {
+		if d >= unit {
+			return Duration(d.Truncate(unit)) // Duration leaves out a second unit of zero.
+		}
 	}
-	return fmt.Sprintf("%d d", seconds/86400)
+	return Duration(d)
 }
 
 // The moments. On a terminal each is in the person's time zone and in words; off one it is

@@ -26,12 +26,17 @@ const callAgainPause = 2 * time.Second
 
 // Queue makes a call that changes a project, and when the project is busy with something else
 // says so, waits for that to end and calls again; with noQueue it fails instead, with the exit
-// code of "try later".
+// code of "try later". When Ctrl-C ended the call itself, it says that the change may have
+// reached the machine all the same: what the machine has started it finishes. A wait for the
+// project's turn sent nothing, and ends without a word.
 func Queue[T any](ctx context.Context, a *app.App, project target.Project, noQueue bool, call func() (T, error)) (T, error) {
 	for {
 		value, err := call()
 		busy := busyOf(err)
 		if busy == nil {
+			if err != nil && ctx.Err() != nil {
+				a.UI.Info("The change may have reached your machine, where it runs on. See:  %s", a.UI.Err.Bold("pethost status"+project.Flag()))
+			}
 			return value, err
 		}
 

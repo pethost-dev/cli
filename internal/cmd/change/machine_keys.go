@@ -62,25 +62,16 @@ func removeKey(ctx context.Context, a *app.App, named string) error {
 	}
 
 	key := keyNamed(before.Machine, named)
-	answer, err := client.RunMachineAction(ctx, &pethost.RunMachineActionRequest{
-		Action: pethost.RunMachineActionRemoveSSHKeyFingerprint(key.Fingerprint),
+	return changeMachine(ctx, a, pethost.RunMachineActionRemoveSSHKeyFingerprint(key.Fingerprint), func(machine *pethost.Machine) {
+		which := ui.Clean(key.Fingerprint)
+		if key.Label != "" {
+			which = ui.Clean(key.Label) + " (" + which + ")"
+		}
+		a.UI.Done("Removed the key %s: its sessions ended, and it opens no more.", which)
+		if machine != nil {
+			a.UI.Info("  %s", keysLeft(len(machine.SSHKeys)))
+		}
 	})
-	if err != nil {
-		return err
-	}
-	if a.JSON {
-		return a.PrintJSON(answer)
-	}
-
-	which := ui.Clean(key.Fingerprint)
-	if key.Label != "" {
-		which = ui.Clean(key.Label) + " (" + which + ")"
-	}
-	a.UI.Done("Removed the key %s: its sessions ended, and it opens no more.", which)
-	if answer.Machine != nil {
-		a.UI.Info("  %s", keysLeft(len(answer.Machine.SSHKeys)))
-	}
-	return nil
 }
 
 // keyNamed is the machine's key a person means: by its fingerprint, with or without "SHA256:";
@@ -179,16 +170,9 @@ func endSession(ctx context.Context, a *app.App, id string) error {
 	if err := a.NeedSignIn(); err != nil {
 		return err
 	}
-	client := a.Client()
-	answer, err := client.RunMachineAction(ctx, &pethost.RunMachineActionRequest{Action: pethost.RunMachineActionEndSessionID(id)})
-	if err != nil {
-		return err
-	}
-	if a.JSON {
-		return a.PrintJSON(answer)
-	}
-	a.UI.Done("Ended the session %s.", ui.Clean(id))
-	return nil
+	return changeMachine(ctx, a, pethost.RunMachineActionEndSessionID(id), func(*pethost.Machine) {
+		a.UI.Done("Ended the session %s.", ui.Clean(id))
+	})
 }
 
 // printSessions writes what is open in the containers: a row for each session.

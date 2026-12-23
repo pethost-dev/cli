@@ -134,9 +134,6 @@ func ForRead(ctx context.Context, a *app.App) (Project, error) {
 	if !named {
 		return choose(ctx, a, true)
 	}
-	if project.Source == FromFile && project.File.WorkspaceID == "" {
-		completeOldFile(ctx, a, project.File)
-	}
 	Announce(a, project)
 	return project, nil
 }
@@ -234,8 +231,6 @@ func checkFile(ctx context.Context, a *app.App, file *File) error {
 	}
 
 	switch state := file.On(machine); state {
-	case Current:
-		return writeWorkspace(file, machine)
 	case Gone:
 		if err := MovedAway(ctx, a, file.ProjectID); err != nil {
 			return err
@@ -255,30 +250,4 @@ func checkFile(ctx context.Context, a *app.App, file *File) error {
 		}
 	}
 	return nil
-}
-
-// completeOldFile writes a .pethost of pethost 0.2, which names no workspace, anew with the
-// workspace and the uid of its project, when the machine the run's calls reach has it: else every
-// run in the folder of an account with several workspaces would have to be given one. It is a
-// read's, which carries on without it: the run's own call says what is wrong.
-func completeOldFile(ctx context.Context, a *app.App, file *File) {
-	machine, err := a.Client().GetMachine(ctx, nil)
-	if err != nil {
-		return
-	}
-	_ = writeWorkspace(file, machine)
-}
-
-// writeWorkspace writes a .pethost that names no workspace anew for the workspace whose machine
-// has its project (Current), as the first deploy writes it; any other file is left as it is.
-func writeWorkspace(file *File, machine *pethost.GetMachineResponse) error {
-	if file.WorkspaceID != "" || machine.Workspace == nil || file.On(machine) != Current {
-		return nil
-	}
-	there, ok := FileFrom(file.Dir, machine, file.ProjectID)
-	if !ok {
-		return nil
-	}
-	*file = there
-	return WriteFile(there)
 }

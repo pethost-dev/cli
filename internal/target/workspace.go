@@ -30,7 +30,7 @@ func UseFolderWorkspace(a *app.App) {
 }
 
 // Resolve is Named, with the calls for a project named by a .pethost going to the file's
-// workspace (UseFileWorkspace).
+// workspace (UseFileWorkspace), and a file that names none completed where it can be.
 func Resolve(ctx context.Context, a *app.App) (Project, bool, error) {
 	project, named, err := Named(a)
 	if err != nil || !named || project.Source != FromFile {
@@ -39,7 +39,30 @@ func Resolve(ctx context.Context, a *app.App) (Project, bool, error) {
 	if err := UseFileWorkspace(ctx, a, project.File); err != nil {
 		return Project{}, false, err
 	}
+	if project.File.WorkspaceID == "" {
+		completeOldFile(ctx, a, project.File)
+	}
 	return project, true, nil
+}
+
+// completeOldFile writes a .pethost of pethost 0.2, which names no workspace, anew with the
+// workspace and the uid of its project, when the machine the run's calls reach has it (Current):
+// else every run in the folder of an account with several workspaces would have to be given one.
+// The run carries on where it cannot: its own calls say what is wrong, and need no file written.
+func completeOldFile(ctx context.Context, a *app.App, file *File) {
+	if a.NeedSignIn() != nil {
+		return
+	}
+	machine, err := a.Client().GetMachine(ctx, nil)
+	if err != nil || machine.Workspace == nil || file.On(machine) != Current {
+		return
+	}
+	there, ok := FileFrom(file.Dir, machine, file.ProjectID)
+	if !ok {
+		return
+	}
+	*file = there
+	_ = WriteFile(there)
 }
 
 // UseFileWorkspace makes the run's calls go to the workspace a .pethost names. A workspace the

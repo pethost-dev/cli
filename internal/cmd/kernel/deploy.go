@@ -115,7 +115,7 @@ func (d *deploy) run(ctx context.Context, args []string) error {
 	if err := d.rememberFolder(); err != nil {
 		return err
 	}
-	d.sourceFromHere()
+	d.project = d.fromHere()
 
 	return d.watch(ctx, started)
 }
@@ -128,9 +128,7 @@ func (d *deploy) watch(ctx context.Context, started *pethost.Operation) error {
 		return err
 	}
 	d.answer = result.Answer
-	if err := d.completeFile(result.Project); err != nil {
-		return err
-	}
+	d.completeFile(result.Project)
 	return d.finish(ctx, result)
 }
 
@@ -225,18 +223,25 @@ func (d *deploy) namedOutside() bool {
 	return named
 }
 
-// sourceFromHere settles how the commands the deploy names from here on find the project: by
-// PETHOST_PROJECT or by the .pethost seen from where the person stands, which need no -p; else
-// by -p.
-func (d *deploy) sourceFromHere() {
-	if d.project.Source == target.FromEnvironment {
-		return
+// fromHere is the deploy's project as a command the person runs next finds it: by
+// PETHOST_PROJECT, or else by the .pethost seen from where they stand, which need no -p; else by
+// -p, with the -w this run was given, or one where that .pethost is of another workspace, which
+// the command would go to.
+func (d *deploy) fromHere() target.Project {
+	project := d.project
+	if project.Source == target.FromEnvironment {
+		return project
 	}
 
 	here, _ := target.FindFile(".")
-	if here != nil && here.ProjectID == d.project.ID {
-		d.project.Source, d.project.Workspace = target.FromFile, ""
-		return
+	elsewhere := here != nil && !here.SameWorkspace(d.machine)
+	if here != nil && !elsewhere && here.ProjectID == project.ID && os.Getenv("PETHOST_PROJECT") == "" {
+		return target.Project{ID: project.ID, Source: target.FromFile, File: here}
 	}
-	d.project.Source = target.Picked
+	project.Source = target.Picked
+	project.Workspace = target.FlagWorkspace(d.a)
+	if elsewhere && project.Workspace == "" && d.machine.Workspace != nil {
+		project.Workspace = d.machine.Workspace.WorkspaceID
+	}
+	return project
 }

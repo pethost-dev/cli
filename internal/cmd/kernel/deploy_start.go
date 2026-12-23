@@ -34,7 +34,7 @@ func (d *deploy) start(ctx context.Context, uploadID string) (*pethost.Operation
 		return answer.Operation, d.refused(answer.Violations, answer.Adjustments)
 	}
 
-	answer, err := operation.Queue(ctx, d.a, d.project, *d.noQueue, func() (*pethost.DeployProjectResponse, error) {
+	answer, err := operation.Queue(ctx, d.a, d.fromHere(), *d.noQueue, func() (*pethost.DeployProjectResponse, error) {
 		return d.a.Client().DeployProject(ctx, &pethost.DeployProjectRequest{
 			ProjectID: d.project.ID, Version: pethost.DeployProjectUploadID(uploadID), WaitSeconds: atOnce(),
 		})

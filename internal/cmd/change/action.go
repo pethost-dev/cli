@@ -21,15 +21,12 @@ func act(ctx context.Context, a *app.App, project target.Project, noQueue bool, 
 
 	return operation.Queue(ctx, a, project, noQueue, func() (*pethost.RunProjectActionResponse, error) {
 		live := a.UI.Live(doing)
-		answer, err := client.RunProjectAction(ctx, &pethost.RunProjectActionRequest{
+		defer live.Stop()
+		return client.RunProjectAction(ctx, &pethost.RunProjectActionRequest{
 			ProjectID:   project.ID,
 			Action:      action,
 			WaitSeconds: new(uint32(0)), // An operation answers once it started, and is watched.
 		})
-		live.Stop()
-
-		sayMayRunOn(ctx, a, project, err)
-		return answer, err
 	})
 }
 

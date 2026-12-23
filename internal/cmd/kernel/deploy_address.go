@@ -12,6 +12,7 @@ import (
 
 	"github.com/pethost-dev/cli/internal/operation"
 	"github.com/pethost-dev/cli/internal/say"
+	"github.com/pethost-dev/cli/internal/target"
 	"github.com/pethost-dev/cli/internal/transfer"
 	"github.com/pethost-dev/cli/internal/ui"
 )
@@ -33,13 +34,14 @@ func (d *deploy) sayAddress(result *operation.Result) {
 		return
 	}
 
+	commands := d.project.AddressCommands(project, appsDomain(d.machine.Machine))
 	switch {
-	case listeningPorts(project) == 0:
+	case len(commands) == 0:
 		d.a.UI.Info("  No service of it listens on a TCP port, so it has no address.")
 	case d.private:
-		d.noAddress(project, "It has no public address, as --private asked. To give it one later:")
+		d.noAddress("It has no public address, as --private asked. To give it one later:", commands)
 	default:
-		d.noAddress(project, "It has no address. To give it one:")
+		d.noAddress("It has no address. To give it one:", commands)
 	}
 	if d.private {
 		d.sayPublished(project)
@@ -85,27 +87,18 @@ func hostURL(project *pethost.Project, host string) string {
 
 // hostsBefore are the hosts the project had when the deploy began: none for a new one.
 func (d *deploy) hostsBefore() []string {
-	if before := d.listed(d.project.ID); before != nil {
+	if before := target.Listed(d.machine, d.project.ID); before != nil {
 		return before.Hosts
 	}
 	return nil
 }
 
-// listeningPorts is how many ports the project's services listen on.
-func listeningPorts(project *pethost.Project) int {
-	count := 0
-	for _, service := range project.Services {
-		count += len(service.ListeningPorts)
-	}
-	return count
-}
-
-// noAddress says why the project has no address, with one runnable line for each port that
-// listens.
-func (d *deploy) noAddress(project *pethost.Project, why string) {
+// noAddress says why the project has no address, with the commands that give it one, a line
+// for each port that listens.
+func (d *deploy) noAddress(why string, commands []string) {
 	screen := d.a.UI
 	screen.Info("  %s", why)
-	for _, command := range d.project.AddressCommands(project, appsDomain(d.machine.Machine)) {
+	for _, command := range commands {
 		screen.Info("    %s", screen.Err.Bold(command))
 	}
 }

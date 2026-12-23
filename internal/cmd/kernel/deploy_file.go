@@ -45,10 +45,10 @@ func (d *deploy) rememberFolder() error {
 // completeFile writes into the .pethost the deploy keeps what its answer says of the project
 // and the file lacks: the uid of a project it made, and the uid and the workspace that a file
 // of pethost 0.2 has not. A file the answer adds nothing to is left as it is.
-func (d *deploy) completeFile(project *pethost.Project) error {
+func (d *deploy) completeFile(project *pethost.Project) {
 	kept := d.kept
 	if kept == nil || project == nil || project.ProjectID != kept.ProjectID {
-		return nil
+		return
 	}
 	file := *kept
 	if file.UID == "" {
@@ -58,13 +58,12 @@ func (d *deploy) completeFile(project *pethost.Project) error {
 		file.WorkspaceID = project.WorkspaceID
 	}
 	if file == *kept {
-		return nil
+		return
 	}
 
 	if err := target.WriteFile(file); err != nil {
 		d.a.UI.Problem("%s could not be written here: %s", target.FileName, err)
-		return nil
+		return
 	}
 	d.kept = &file
-	return nil
 }

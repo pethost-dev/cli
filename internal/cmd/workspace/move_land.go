@@ -110,9 +110,7 @@ func sayChanges(screen *ui.Screen, project *pethost.Project, to *pethost.Workspa
 
 // showAddress writes the project's address there alone on stdout, when it has one.
 func (m *move) showAddress(machine *pethost.GetMachineResponse) {
-	for _, project := range machine.Projects {
-		if project.ProjectID == m.project.ID && project.URL != "" {
-			fmt.Fprintln(m.a.UI.Out, ui.Clean(project.URL))
-		}
+	if project := target.Listed(machine, m.project.ID); project != nil && project.URL != "" {
+		fmt.Fprintln(m.a.UI.Out, ui.Clean(project.URL))
 	}
 }

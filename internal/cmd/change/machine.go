@@ -62,6 +62,21 @@ func showMachine(ctx context.Context, a *app.App, print func(machine *pethost.Ma
 	return nil
 }
 
+// changeMachine runs one action of the machine, and done says how it ended; with --json, the API's
+// answer is printed instead. The machine as it is then is nil where the answer has none.
+func changeMachine(ctx context.Context, a *app.App, action pethost.RunMachineActionAction, done func(machine *pethost.Machine)) error {
+	client := a.Client()
+	answer, err := client.RunMachineAction(ctx, &pethost.RunMachineActionRequest{Action: action})
+	if err != nil {
+		return err
+	}
+	if a.JSON {
+		return a.PrintJSON(answer)
+	}
+	done(answer.Machine)
+	return nil
+}
+
 // printResources writes the machine as rows of a name and what the machine reports of it.
 func printResources(a *app.App, machine *pethost.Machine) {
 	out := a.UI.Out
