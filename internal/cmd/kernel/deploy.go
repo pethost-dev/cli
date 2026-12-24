@@ -223,25 +223,33 @@ func (d *deploy) namedOutside() bool {
 	return named
 }
 
-// fromHere is the deploy's project as a command the person runs next finds it: by
-// PETHOST_PROJECT, or else by the .pethost seen from where they stand, which need no -p; else by
-// -p, with the -w this run was given, or one where that .pethost is of another workspace, which
-// the command would go to.
+// fromHere is the deploy's project as a command the person runs next finds it: by the .pethost
+// seen from where they stand, when it is this project's and PETHOST_PROJECT names none, and else
+// outright.
 func (d *deploy) fromHere() target.Project {
-	project := d.project
-	if project.Source == target.FromEnvironment {
-		return project
-	}
-
 	here, _ := target.FindFile(".")
-	elsewhere := here != nil && !here.SameWorkspace(d.machine)
-	if here != nil && !elsewhere && here.ProjectID == project.ID && os.Getenv("PETHOST_PROJECT") == "" {
-		return target.Project{ID: project.ID, Source: target.FromFile, File: here}
+	if here == nil || here.ProjectID != d.project.ID || os.Getenv("PETHOST_PROJECT") != "" {
+		return d.outright()
 	}
-	project.Source = target.Picked
-	project.Workspace = target.FlagWorkspace(d.a)
-	if elsewhere && project.Workspace == "" && d.machine.Workspace != nil {
-		project.Workspace = d.machine.Workspace.WorkspaceID
+	// The .pethost of a project this deploy has just made has no uid yet, and the machine's answer
+	// has no such project.
+	state := here.On(d.machine)
+	justMade := state == target.Gone && here.UID == ""
+	if state != target.Current && !justMade {
+		return d.outright()
 	}
-	return project
+	return target.Project{ID: here.ProjectID, Source: target.FromFile, File: here}
+}
+
+// outright is the deploy's project named with its workspace, which means it from any folder.
+func (d *deploy) outright() target.Project {
+	return target.Project{ID: d.project.ID, Source: target.Picked, Workspace: d.workspaceID()}
+}
+
+// workspaceID is the workspace the deploy goes to; empty when the machine's answer names none.
+func (d *deploy) workspaceID() string {
+	if d.machine.Workspace == nil {
+		return ""
+	}
+	return d.machine.Workspace.WorkspaceID
 }

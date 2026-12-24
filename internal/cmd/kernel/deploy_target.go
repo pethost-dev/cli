@@ -8,6 +8,7 @@ import (
 
 	pethost "github.com/pethost-dev/sdk/go"
 
+	"github.com/pethost-dev/cli/internal/app"
 	"github.com/pethost-dev/cli/internal/fail"
 	"github.com/pethost-dev/cli/internal/target"
 	"github.com/pethost-dev/cli/internal/ui"
@@ -38,7 +39,7 @@ func (d *deploy) chooseProject(ctx context.Context) error {
 		return nil
 	case target.Replaced:
 		return fail.Failed("%s", d.file.Says(state, d.machine)).
-			WithLead("To deploy this folder as a new project, remove "+target.FileName+" and run:", "pethost deploy")
+			WithLead("To deploy this folder as a new project, remove "+target.FileName+" and run:", d.folderAnew(""))
 	case target.Gone:
 		// A project that moved is not offered as a new one here: the move is the API's to say.
 		if err := target.MovedAway(ctx, d.a, d.file.ProjectID); err != nil {
@@ -82,7 +83,7 @@ func (d *deploy) exists(id string) bool {
 // about, never deployed over a namesake by itself.
 func (d *deploy) staleFile(state target.State) error {
 	says := d.file.Says(state, d.machine)
-	asNamed := d.a.CommandLine("-p", d.file.ProjectID)
+	asNamed := d.folderAnew(d.file.ProjectID)
 	d.writeFile = true
 
 	if state == target.Namesake {
@@ -105,6 +106,23 @@ func (d *deploy) staleFile(state target.State) error {
 		return fail.Declined("Nothing was deployed.")
 	}
 	return d.nameNew(d.file.ProjectID)
+}
+
+// folderAnew is the command that deploys this folder past its .pethost, as the project projectID,
+// or as a new one once the file is removed; empty = a new one. It names the folder, since a
+// .pethost above it would be found otherwise, and has no --yes: the new one's name may be taken.
+func (d *deploy) folderAnew(projectID string) string {
+	named := target.Project{ID: projectID, Workspace: d.workspaceID()}
+	command := "pethost deploy " + app.ShellWord(d.dir) + named.Flag()
+	for _, given := range []struct {
+		flag string
+		set  bool
+	}{{" --private", d.private}, {" --no-queue", *d.noQueue}, {" --json", d.a.JSON}, {" -q", d.a.UI.Quiet && !d.a.JSON}} {
+		if given.set {
+			command += given.flag
+		}
+	}
+	return command
 }
 
 // nameNew asks what a new project is called. A name that is taken is asked about: this folder

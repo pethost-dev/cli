@@ -8,6 +8,7 @@
 package app
 
 import (
+	"os"
 	"slices"
 	"strings"
 
@@ -158,15 +159,37 @@ func (a *App) WithAnswer(answer any, err error) error {
 
 // CommandLine is this run's command line with more arguments added, as a refusal names it:
 // CommandLine("-p", "recipes") is "pethost logs -f -p recipes". They go before a "--": what
-// follows it is another program's command line, as in "pethost run web -- ls -l". A workspace
-// chosen during the run is in it as -w, as if typed.
+// follows it is another program's command line, as in "pethost run web -- ls -l". What the run was
+// given in another way than typed is in it as if typed, so that it means the same wherever it is
+// run: a workspace of PETHOST_WORKSPACE or chosen during the run, the project of PETHOST_PROJECT.
 func (a *App) CommandLine(more ...string) string {
-	if a.Chosen != "" && a.Workspace == "" {
-		more = append([]string{"-w", a.Chosen}, more...)
+	if given, _ := a.GivenWorkspace(); given != "" && a.Workspace == "" {
+		more = append([]string{"-w", given}, more...)
 	}
-	own, rest := a.Args, []string(nil)
-	if dash := slices.Index(a.Args, "--"); dash >= 0 {
-		own, rest = a.Args[:dash], a.Args[dash:]
+	return a.commandLine(a.Args, more)
+}
+
+// Corrected is this run's command line, as CommandLine writes it, with the word right in place of
+// wrong: every other word stands as typed, so that the corrected command does no more than was
+// asked.
+func (a *App) Corrected(wrong, right string) string {
+	other := *a
+	other.Args = slices.Clone(a.Args)
+	if at := slices.Index(other.Args, wrong); at >= 0 {
+		other.Args[at] = right
+	}
+	return other.CommandLine()
+}
+
+// commandLine is the arguments args with more added, and the project of PETHOST_PROJECT where the
+// run goes by it.
+func (a *App) commandLine(args, more []string) string {
+	if project := os.Getenv("PETHOST_PROJECT"); project != "" && a.Project == "" {
+		more = append([]string{"-p", project}, more...)
+	}
+	own, rest := args, []string(nil)
+	if dash := slices.Index(args, "--"); dash >= 0 {
+		own, rest = args[:dash], args[dash:]
 	}
 
 	words := []string{"pethost"}

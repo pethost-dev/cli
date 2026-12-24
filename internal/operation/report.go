@@ -112,7 +112,7 @@ func (r *Result) show(ctx context.Context, a *app.App, project target.Project, e
 		}
 		r.Failure = append(r.Failure, lines...)
 	}
-	if after := r.aftermath(); after != "" {
+	if after := r.aftermath(project); after != "" {
 		screen.ErrLine("  " + after)
 	}
 	if e.Next != "" && !wholeLog {
@@ -138,7 +138,7 @@ func failureCode(operation *pethost.Operation) string {
 
 // aftermath says what a deploy that did not succeed left the project with, by the API's own
 // field for it.
-func (r *Result) aftermath() string {
+func (r *Result) aftermath(project target.Project) string {
 	switch {
 	case r.Operation.Kind != pethost.OperationKindDeploy:
 		return ""
@@ -147,9 +147,9 @@ func (r *Result) aftermath() string {
 	case !r.Operation.MadeCurrent:
 		return "Nothing changed: the project's files are as they were."
 	case r.hasVersionBefore():
-		return "This version is the project's now: fix it, or pethost rollback"
+		return "This version is the project's now: fix it, or pethost rollback" + project.Flag()
 	}
-	return "These files are the project's now: fix them and run pethost deploy again."
+	return "These files are the project's now: fix them and deploy them again."
 }
 
 // runs says whether a service of the project runs now.

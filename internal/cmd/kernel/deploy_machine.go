@@ -106,7 +106,7 @@ func (d *deploy) waitForMachine(ctx context.Context, detail *pethost.NoMachine) 
 		}()
 	}
 	// The line under it is the wait itself, with its time: the two read as one sentence.
-	screen.Info("Ctrl-C is safe: an email comes when it is ready, then run pethost deploy.")
+	screen.Info("Ctrl-C is safe: an email comes when it is ready, then run %s.", d.a.CommandLine())
 
 	live := screen.Live("Waiting for your machine…")
 	defer live.Stop()

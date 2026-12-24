@@ -113,13 +113,13 @@ func rewriteMoved(ctx context.Context, a *app.App, file *File, moved *pethost.Pr
 		there, ok := FileFrom(file.Dir, machine, file.ProjectID)
 		if ok && file.otherUID(there.UID) {
 			return nil, fail.Failed("This folder's %s was written for an earlier %s: the one that moved is a different project.", FileName, ui.Clean(file.ProjectID)).
-				WithLead("To put this folder online again, remove "+FileName+" and run:", "pethost deploy")
+				WithLead("To put this folder online again, remove "+FileName+" and run:", "pethost deploy "+app.ShellWord(file.Dir)+WorkspaceFlag(a))
 		}
 		if ok {
 			return moved, WriteFile(there)
 		}
 
-		moved, err = movedOn(ctx, a, moved)
+		moved, err = movedOn(ctx, a, file, moved)
 		if err != nil {
 			return nil, err
 		}
@@ -130,7 +130,7 @@ func rewriteMoved(ctx context.Context, a *app.App, file *File, moved *pethost.Pr
 
 // movedOn is where a project went from the workspace it moved to, whose machine has it no more,
 // as the API's refusal there says. One that did not move on was deleted there.
-func movedOn(ctx context.Context, a *app.App, moved *pethost.ProjectMoved) (*pethost.ProjectMoved, error) {
+func movedOn(ctx context.Context, a *app.App, file *File, moved *pethost.ProjectMoved) (*pethost.ProjectMoved, error) {
 	_, err := a.Client().GetProject(ctx, &pethost.GetProjectRequest{ProjectID: moved.ProjectID, Workspace: moved.WorkspaceID})
 	api, ok := errors.AsType[*pethost.Error](err)
 	switch {
@@ -141,7 +141,7 @@ func movedOn(ctx context.Context, a *app.App, moved *pethost.ProjectMoved) (*pet
 	case ok && api.Code == pethost.CodeNotFound:
 		e := fail.Failed("%s It is not there now: it was deleted there since.", fail.MovedMessage(moved))
 		e.Code = api.Code.String()
-		return nil, e.WithLead("To put this folder online again, remove "+FileName+" and run:", "pethost deploy")
+		return nil, e.WithLead("To put this folder online again, remove "+FileName+" and run:", "pethost deploy "+app.ShellWord(file.Dir)+WorkspaceFlag(a))
 	}
 	return nil, err
 }

@@ -37,17 +37,18 @@ type Project struct {
 	Source Source
 	// FromFile: the .pethost that names it.
 	File *File
-	// The workspace it is in, as -w gave it or the person picked it; empty when a next command
-	// finds it without -w: from the .pethost, PETHOST_WORKSPACE, or the account's only one.
+	// The workspace it is in, as the run was given it or the person picked it; empty when a next
+	// command finds it without -w: from the .pethost, or as the account's only one.
 	Workspace string
 }
 
-// Flag is what a next command needs to mean the same project: " -p recipes", with " -w Work"
-// after it where the workspace was given so, or nothing when it finds the project as this one
-// did, in .pethost or PETHOST_PROJECT.
+// Flag is what a next command needs to mean the same project: nothing when it finds the project
+// in the .pethost, as this one did, else " -p recipes", with " -w Work" after it where the
+// workspace was given. A variable of the environment is never relied on: it may have been set for
+// this run alone, and a bare command would then act on the project of the folder stood in.
 func (p Project) Flag() string {
 	flag := ""
-	if p.Source != FromFile && p.Source != FromEnvironment {
+	if p.Source != FromFile && p.ID != "" {
 		flag = " -p " + app.ShellWord(p.ID)
 	}
 	if p.Workspace != "" {
@@ -56,13 +57,17 @@ func (p Project) Flag() string {
 	return flag
 }
 
-// FlagWorkspace is the workspace a next command names with -w to act where this run did: -w's,
-// or the one picked during the run; empty for none.
+// WorkspaceFlag is what a next command that means no project needs to act in the workspace this
+// run was given: " -w Work"; nothing where it was given none.
+func WorkspaceFlag(a *app.App) string {
+	return Project{Workspace: FlagWorkspace(a)}.Flag()
+}
+
+// FlagWorkspace is the workspace a next command names with -w to act where this run did: the one
+// the run was given; empty for none.
 func FlagWorkspace(a *app.App) string {
-	if a.Workspace != "" {
-		return a.Workspace
-	}
-	return a.Chosen
+	given, _ := a.GivenWorkspace()
+	return given
 }
 
 // Named is the project that -p, PETHOST_PROJECT or a .pethost names, in that order; false =
@@ -176,7 +181,7 @@ func choose(ctx context.Context, a *app.App, read bool) (Project, error) {
 
 	switch {
 	case len(machine.Projects) == 0:
-		return Project{}, fail.Failed("There is no project on your machine yet.").WithLead("In your app's folder, run:", "pethost deploy")
+		return Project{}, fail.Failed("There is no project on your machine yet.").WithLead("In your app's folder, run:", "pethost deploy"+WorkspaceFlag(a))
 	case read && len(machine.Projects) == 1:
 		project := Project{ID: machine.Projects[0].ProjectID, Source: OnlyProject, Workspace: FlagWorkspace(a)}
 		Announce(a, project)

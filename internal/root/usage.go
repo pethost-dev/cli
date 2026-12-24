@@ -8,6 +8,7 @@ import (
 	"github.com/spf13/cobra"
 	"github.com/spf13/pflag"
 
+	"github.com/pethost-dev/cli/internal/app"
 	"github.com/pethost-dev/cli/internal/cmd/account"
 	"github.com/pethost-dev/cli/internal/fail"
 )
@@ -65,29 +66,29 @@ func usageOf(cmd *cobra.Command) string {
 }
 
 // strictArguments makes every command's refusal of its arguments a wrong usage.
-func strictArguments(cmd *cobra.Command) {
+func strictArguments(a *app.App, cmd *cobra.Command) {
 	if check := cmd.Args; check != nil {
 		cmd.Args = func(cmd *cobra.Command, args []string) error {
 			if err := check(cmd, args); err != nil {
-				return wrongArguments(cmd, check, args, err)
+				return wrongArguments(a, cmd, check, args, err)
 			}
 			return nil
 		}
 	}
 	for _, sub := range cmd.Commands() {
-		strictArguments(sub)
+		strictArguments(a, sub)
 	}
 }
 
 // wrongArguments is err, the command's own refusal of its arguments, as a wrong usage.
-func wrongArguments(cmd *cobra.Command, check cobra.PositionalArgs, args []string, err error) error {
+func wrongArguments(a *app.App, cmd *cobra.Command, check cobra.PositionalArgs, args []string, err error) error {
 	switch {
 	case takesNone(cmd, check, args):
 		// The library calls a word after such a command an unknown command, which it is not.
 		return fail.Usage(fmt.Sprintf("%s takes no argument, and %q was given.", cmd.CommandPath(), args[0]), usageOf(cmd))
 	case cmd.HasSubCommands() && len(args) > 0 && check(cmd, args[:1]) != nil:
 		// A word after a noun that is neither a command of it nor an argument it takes.
-		return noSuchCommand(cmd, args)
+		return noSuchCommand(a, cmd, args)
 	}
 	if _, own := err.(*fail.Error); own {
 		return err
@@ -157,7 +158,7 @@ func given(n int) string {
 // noSuchCommand is the root's check of its arguments, and the answer to a word after a noun
 // that is no command of it: the bare command takes none, so a word after it is a command that
 // does not exist, answered with the ones it may have meant.
-func noSuchCommand(cmd *cobra.Command, args []string) error {
+func noSuchCommand(a *app.App, cmd *cobra.Command, args []string) error {
 	if len(args) == 0 {
 		return nil
 	}
@@ -175,7 +176,7 @@ func noSuchCommand(cmd *cobra.Command, args []string) error {
 		return fail.Choice(message).WithLead("Every command:", "pethost help")
 	}
 	for i, suggestion := range suggestions {
-		suggestions[i] = cmd.CommandPath() + " " + suggestion
+		suggestions[i] = a.Corrected(args[0], suggestion)
 	}
 	e := fail.Choice(message, suggestions...)
 	e.Lead = "Did you mean:"

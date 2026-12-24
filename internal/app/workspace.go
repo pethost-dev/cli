@@ -47,12 +47,9 @@ func (a *App) CallsWorkspace() string {
 }
 
 // InWorkspace is this run's command line, as CommandLine writes it, in another workspace: the
-// -w it had, typed or chosen, gives way to -w workspace, followed by more.
+// workspace it was given gives way to -w workspace, followed by more.
 func (a *App) InWorkspace(workspace string, more ...string) string {
-	other := *a
-	other.Chosen, other.Workspace = "", ""
-	other.Args = withoutWorkspace(a.Args)
-	return other.CommandLine(append([]string{"-w", workspace}, more...)...)
+	return a.commandLine(withoutWorkspace(a.Args), append([]string{"-w", workspace}, more...))
 }
 
 // withoutWorkspace is a command line without its -w and the value given to it, in any of the

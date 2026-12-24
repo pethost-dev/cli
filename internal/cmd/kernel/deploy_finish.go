@@ -69,8 +69,8 @@ func buildsAnImage(project *pethost.Project) bool {
 // afterFailure says, under a first deploy that failed, that the project exists all the same.
 func (d *deploy) afterFailure() {
 	if d.writeFile {
-		d.a.UI.Info("  Wrote %s: this folder is %s now, and %s sends the fix.",
-			target.FileName, ui.Clean(d.project.ID), d.a.UI.Err.Bold("pethost deploy"))
+		d.a.UI.Info("  Wrote %s: its folder is %s now, and %s sends the fix.",
+			target.FileName, ui.Clean(d.project.ID), d.a.UI.Err.Bold(d.folderCommand("pethost deploy", d.dir)))
 	}
 }
 
@@ -107,26 +107,21 @@ func (d *deploy) lastLines(project *pethost.Project) {
 		screen.Info("Next:   %s", strings.Join(next, "   ·   "))
 	}
 	if !d.create && d.packed.hasEnv {
-		screen.Info("To send this folder's .env:  %s", screen.Err.Bold(d.pushCommand()))
+		screen.Info("To send this folder's .env:  %s", screen.Err.Bold(d.folderCommand("pethost env push", filepath.Join(d.dir, ".env"))))
 	}
 }
 
-// pushCommand sends the deployed folder's .env to the project. By itself `pethost env push` does
-// where the .pethost it finds from here is that folder's (fromHere). Else the command names the
-// file, the project and the workspace, so that it sends these secrets nowhere else, whatever
-// folder and environment it is run in.
-func (d *deploy) pushCommand() string {
+// folderCommand is a command that sends the deployed folder, or a path in it, to the project. By
+// itself it does where the .pethost it finds from here is that folder's (fromHere). Else it names
+// the path, the project and the workspace, so that it sends nothing else and nowhere else,
+// whatever folder and environment it is run in.
+func (d *deploy) folderCommand(command, path string) string {
 	if d.project.Source == target.FromFile {
 		if found, err := filepath.EvalSymlinks(d.project.File.Dir); err == nil && found == d.dir {
-			return "pethost env push"
+			return command
 		}
 	}
-
-	to := target.Project{ID: d.project.ID, Source: target.Picked}
-	if d.machine.Workspace != nil {
-		to.Workspace = d.machine.Workspace.WorkspaceID
-	}
-	return "pethost env push " + app.ShellWord(filepath.Join(d.dir, ".env")) + to.Flag()
+	return command + " " + app.ShellWord(path) + d.outright().Flag()
 }
 
 // nextCommands are what to type after a deploy, the likeliest first: what is wrong when

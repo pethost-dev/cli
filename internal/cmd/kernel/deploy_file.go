@@ -36,7 +36,7 @@ func (d *deploy) rememberFolder() error {
 	file := target.NewFile(d.dir, d.machine, d.project.ID)
 	if err := target.WriteFile(file); err != nil {
 		return fail.Failed("The deploy runs, but %s could not be written here: %s", target.FileName, err).
-			WithLead("Follow it:", "pethost logs --deploy -f"+d.project.Flag())
+			WithLead("Follow it:", "pethost logs --deploy -f"+d.fromHere().Flag())
 	}
 	d.kept = &file
 	return nil

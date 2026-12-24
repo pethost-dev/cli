@@ -102,9 +102,9 @@ func (d *deletion) namedForYes() error {
 }
 
 // unasked is this command line as one that deletes without a question: with the project named,
-// and with what else it lacks for that.
+// which CommandLine does of PETHOST_PROJECT's, and with what else it lacks for that.
 func (d *deletion) unasked(more ...string) string {
-	if d.project.Source != target.FromFlag {
+	if d.project.Source != target.FromFlag && d.project.Source != target.FromEnvironment {
 		more = append([]string{"-p", d.project.ID}, more...)
 	}
 	return d.a.CommandLine(more...)

@@ -10,6 +10,7 @@ import (
 
 	"github.com/pethost-dev/cli/internal/app"
 	"github.com/pethost-dev/cli/internal/fail"
+	"github.com/pethost-dev/cli/internal/target"
 )
 
 // machineRestartCommand is `pethost machine restart`: now, at a time, or in the machine's
@@ -116,7 +117,7 @@ func restartMachine(ctx context.Context, a *app.App, when restartWhen) error {
 			return
 		}
 		a.UI.Done("Your machine restarts %s, once what runs then has ended.", a.UI.Err.When(machine.ScheduledRestartTime))
-		a.UI.Info("  No restart after all:  %s", a.UI.Err.Bold("pethost machine restart --cancel"))
+		a.UI.Info("  No restart after all:  %s", a.UI.Err.Bold("pethost machine restart --cancel"+target.WorkspaceFlag(a)))
 	})
 }
 

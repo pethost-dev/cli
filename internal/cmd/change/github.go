@@ -111,7 +111,7 @@ func githubOffCommand(a *app.App) *cobra.Command {
 		}
 		// True of a project that never deployed from GitHub as well: the answer does not say
 		// what its source was.
-		a.UI.Done("%s does not deploy from GitHub. Its files stay as they are: %s sends new ones.",
+		a.UI.Done("%s does not deploy from GitHub. Its files stay as they are: %s in its folder sends new ones.",
 			ui.Clean(project.ID), a.UI.Err.Bold("pethost deploy"))
 		return nil
 	}
@@ -144,11 +144,13 @@ func showGithub(ctx context.Context, a *app.App) error {
 		return a.PrintJSON(machine)
 	}
 
+	flag := target.WorkspaceFlag(a)
 	if named {
+		flag = project.Flag()
 		target.Announce(a, project)
 		saySource(a, answer.Project)
 	}
-	printRepositories(a, machine.Github)
+	printRepositories(a, machine.Github, flag)
 	return nil
 }
 
@@ -193,8 +195,8 @@ func followWords(github pethost.GithubSource) string {
 }
 
 // printRepositories writes the repositories of the account's installations of the GitHub App,
-// or how to install it.
-func printRepositories(a *app.App, github *pethost.GithubConnection) {
+// or how to install it. flag is what the next command needs to mean the same project.
+func printRepositories(a *app.App, github *pethost.GithubConnection, flag string) {
 	if github == nil {
 		a.UI.Info("GitHub is not set up on this panel.")
 		return
@@ -222,6 +224,6 @@ func printRepositories(a *app.App, github *pethost.GithubConnection) {
 	if !github.WebhooksEnabled {
 		a.UI.Info("A push reaches Pethost by its check every 5 minutes, not at once.")
 	}
-	a.UI.Info("Deploy a project from one:  %s", a.UI.Err.Bold("pethost github <owner/repo>"))
+	a.UI.Info("Deploy a project from one:  %s", a.UI.Err.Bold("pethost github <owner/repo>"+flag))
 	a.UI.Info("Choose the repositories:  %s", ui.Clean(github.InstallURL))
 }

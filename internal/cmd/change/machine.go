@@ -11,6 +11,7 @@ import (
 
 	"github.com/pethost-dev/cli/internal/app"
 	"github.com/pethost-dev/cli/internal/say"
+	"github.com/pethost-dev/cli/internal/target"
 	"github.com/pethost-dev/cli/internal/ui"
 )
 
@@ -103,7 +104,7 @@ func printResources(a *app.App, machine *pethost.Machine) {
 	table.Flush()
 
 	if !machine.ScheduledRestartTime.IsZero() {
-		fmt.Fprintf(out, "%sIt restarts %s. No restart after all:  pethost machine restart --cancel\n", out.Tilde(), out.When(machine.ScheduledRestartTime))
+		fmt.Fprintf(out, "%sIt restarts %s. No restart after all:  pethost machine restart --cancel%s\n", out.Tilde(), out.When(machine.ScheduledRestartTime), target.WorkspaceFlag(a))
 	}
 }
 

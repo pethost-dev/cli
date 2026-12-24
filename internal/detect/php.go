@@ -146,7 +146,7 @@ func laravel(f *Folder, p *plan, required map[string]string) *Finding {
 		"it runs in production mode, set over the folder's .env",
 	)
 	p.notes = append(p.notes, "The database starts empty on the machine and is migrated at each start: "+
-		"pethost run -- php artisan db:seed --force fills it from the project's seeders.")
+		"php artisan db:seed --force, run there with pethost run, fills it from the project's seeders.")
 	return p.finding(f)
 }
 

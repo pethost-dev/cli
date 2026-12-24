@@ -9,6 +9,7 @@ import (
 	"github.com/spf13/cobra"
 
 	"github.com/pethost-dev/cli/internal/app"
+	"github.com/pethost-dev/cli/internal/target"
 	"github.com/pethost-dev/cli/internal/ui"
 )
 
@@ -112,7 +113,7 @@ func keysLeft(count int) string {
 func printKeys(a *app.App, machine *pethost.Machine) {
 	out := a.UI.Out
 	if len(machine.SSHKeys) == 0 {
-		a.UI.Info("No SSH key yet: %s adds this computer's.", a.UI.Err.Bold("pethost shell"))
+		a.UI.Info("No SSH key yet: %s adds this computer's.", a.UI.Err.Bold("pethost shell"+target.WorkspaceFlag(a)))
 		return
 	}
 
@@ -196,7 +197,7 @@ func printSessions(a *app.App, machine *pethost.Machine) {
 		)
 	}
 	table.Flush()
-	a.UI.Info("End one:  %s", a.UI.Err.Bold("pethost machine sessions end "+word(machine.Sessions[0].SessionID)))
+	a.UI.Info("End one:  %s", a.UI.Err.Bold("pethost machine sessions end "+word(machine.Sessions[0].SessionID)+target.WorkspaceFlag(a)))
 }
 
 // sessionKind is what a session is, in a word or two.

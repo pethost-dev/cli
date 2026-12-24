@@ -138,7 +138,7 @@ const (
 // On says how the file stands to a machine, as GetMachine answered.
 func (f *File) On(machine *pethost.GetMachineResponse) State {
 	project := Listed(machine, f.ProjectID)
-	same := f.SameWorkspace(machine)
+	same := f.sameWorkspace(machine)
 
 	switch {
 	case same && project != nil && f.otherUID(project.UID):
@@ -170,9 +170,9 @@ func (f *File) otherUID(uid string) bool {
 	return f.UID != "" && uid != "" && uid != f.UID
 }
 
-// SameWorkspace says whether the machine is the one the file was written for: of the workspace
+// sameWorkspace says whether the machine is the one the file was written for: of the workspace
 // it names, or, in a file that names none, under its domain.
-func (f *File) SameWorkspace(machine *pethost.GetMachineResponse) bool {
+func (f *File) sameWorkspace(machine *pethost.GetMachineResponse) bool {
 	if f.WorkspaceID != "" && machine.Workspace != nil {
 		return machine.Workspace.WorkspaceID == f.WorkspaceID
 	}

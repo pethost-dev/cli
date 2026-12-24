@@ -149,8 +149,8 @@ func hiddenValue(a *app.App, name string, project target.Project) (string, error
 func textEdit(edit func(text string) (next *string, says string)) func(env *projectEnv) (*string, string, error) {
 	return func(env *projectEnv) (*string, string, error) {
 		if strings.ContainsRune(env.text, utf8.RuneError) {
-			return nil, "", fail.Failed("The project's %s is not UTF-8 text: it cannot be edited here. "+
-				"pethost env push replaces it whole.", envPath)
+			return nil, "", fail.Failed("The project's %s is not UTF-8 text: it cannot be edited here, "+
+				"only replaced whole, by env push.", envPath)
 		}
 		next, says := edit(env.text)
 		return next, says, nil

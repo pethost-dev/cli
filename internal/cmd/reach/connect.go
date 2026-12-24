@@ -91,7 +91,7 @@ func giveKey(ctx context.Context, a *app.App, machine *pethost.Machine, key *rem
 	if err != nil {
 		return err
 	}
-	a.UI.Info("Added this computer's key to your machine: it opens every container. See it: %s", a.UI.Err.Bold("pethost machine"))
+	a.UI.Info("Added this computer's key to your machine: it opens every container. See it: %s", a.UI.Err.Bold("pethost machine"+target.WorkspaceFlag(a)))
 	return nil
 }
 

@@ -137,8 +137,10 @@ func tree(a *app.App) *cobra.Command {
   pethost
   pethost logs -f
   pethost why`,
-		Version:       a.Build.Version,
-		Args:          noSuchCommand,
+		Version: a.Build.Version,
+		Args: func(cmd *cobra.Command, args []string) error {
+			return noSuchCommand(a, cmd, args)
+		},
 		SilenceUsage:  true,
 		SilenceErrors: true,
 		PersistentPreRun: func(*cobra.Command, []string) {
@@ -167,7 +169,7 @@ func tree(a *app.App) *cobra.Command {
 	landGuesses(root)
 	// The help adds commands of its own, which are held to their arguments as the others are.
 	account.Help(root)
-	strictArguments(root)
+	strictArguments(a, root)
 	completeNoFiles(root)
 	return root
 }

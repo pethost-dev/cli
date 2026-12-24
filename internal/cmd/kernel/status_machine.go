@@ -27,7 +27,7 @@ func printMachine(a *app.App, answer *pethost.GetMachineResponse) {
 func printProjects(a *app.App, projects []pethost.ProjectSummary) {
 	if len(projects) == 0 {
 		fmt.Fprintln(a.UI.Out, "No projects yet.")
-		a.UI.Info("In your app's folder, run:   %s", a.UI.Err.Bold("pethost deploy"))
+		a.UI.Info("In your app's folder, run:   %s", a.UI.Err.Bold("pethost deploy"+target.WorkspaceFlag(a)))
 		return
 	}
 
