@@ -54,7 +54,7 @@ func explainNotFound(ctx context.Context, a *app.App, api *pethost.Error) error 
 	if state != Gone && state != Elsewhere {
 		return api // The machine has the project: something else was not found.
 	}
-	e := project.File.notHere(state, machine)
+	e := project.File.notHere(a, state, machine)
 	e.Code = api.Code.String()
 	return e
 }

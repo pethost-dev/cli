@@ -26,41 +26,43 @@ func (m *move) land(ctx context.Context, done *operation.Result) error {
 	if err != nil {
 		return err
 	}
-	m.rewriteFile(machine)
+	rewritten := m.rewriteFile(machine)
 
 	if m.a.JSON {
 		return m.a.PrintJSON(done.Answer)
 	}
 
 	there := m.project
-	if there.Source != target.FromFile && machine.Workspace != nil {
-		there.Workspace = machine.Workspace.WorkspaceID
+	if !rewritten && machine.Workspace != nil {
+		there = target.Project{ID: m.project.ID, Workspace: machine.Workspace.WorkspaceID}
 	}
-	m.say(machine, done)
+	m.say(machine, done, rewritten)
 	m.showAddress(machine)
 	m.a.UI.Next("pethost status"+there.Flag(), "pethost open"+there.Flag())
 	return nil
 }
 
 // rewriteFile writes the folder's .pethost for the workspace the project is in now, when it
-// named the project.
-func (m *move) rewriteFile(machine *pethost.GetMachineResponse) {
+// named the project, and says whether it did.
+func (m *move) rewriteFile(machine *pethost.GetMachineResponse) bool {
 	if m.project.Source != target.FromFile {
-		return
+		return false
 	}
 	file, ok := target.FileFrom(m.project.File.Dir, machine, m.project.ID)
 	if !ok {
-		return
+		return false
 	}
 	if err := target.WriteFile(file); err != nil {
 		m.a.UI.Problem("%s could not be written here: %s", target.FileName, err)
+		return false
 	}
+	return true
 }
 
 // say writes how the move ended and what it changed, in the CLI's words: MoveMessage is written
 // for an agent ("add the person's with RunMachineAction add_ssh_key"). The project as it is in
 // the destination says its addresses there; the destination's facts say the rest.
-func (m *move) say(machine *pethost.GetMachineResponse, done *operation.Result) {
+func (m *move) say(machine *pethost.GetMachineResponse, done *operation.Result, rewritten bool) {
 	screen := m.a.UI
 	where := ui.Clean(m.to)
 	if machine.Workspace != nil {
@@ -72,7 +74,7 @@ func (m *move) say(machine *pethost.GetMachineResponse, done *operation.Result) 
 		sayChanges(screen, done.Project, machine.Workspace)
 	}
 	screen.Info("  Stayed behind: the operation history, logs, incidents and uptime, and the snapshots taken before the move.")
-	if m.project.Source == target.FromFile {
+	if rewritten {
 		screen.Info("This folder's %s names the new workspace now (commit it).", target.FileName)
 	}
 }

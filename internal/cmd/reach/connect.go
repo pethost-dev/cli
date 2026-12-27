@@ -70,7 +70,7 @@ func dialService(ctx context.Context, a *app.App, f facts, service string) (*rem
 		HostKeyFingerprint: machine.SSHHostKeyFingerprint,
 	}, key)
 	if err != nil {
-		return nil, dialFailure(machine, err)
+		return nil, dialFailure(a, machine, err)
 	}
 	return conn, nil
 }
@@ -109,7 +109,7 @@ func keyLabel() string {
 
 // dialFailure is a connection that could not be made, in the words of what a person can do
 // about it.
-func dialFailure(machine *pethost.Machine, err error) error {
+func dialFailure(a *app.App, machine *pethost.Machine, err error) error {
 	failure, ok := errors.AsType[*remote.DialError](err)
 	if !ok {
 		return err
@@ -120,7 +120,7 @@ func dialFailure(machine *pethost.Machine, err error) error {
 	case remote.ErrWrongHost:
 		return fail.Failed("What answers at %s is not your machine: its SSH key is not the one your machine reports. Nothing was sent to it.", host)
 	case remote.ErrRefused:
-		return fail.Failed("Your machine did not take this computer's key.").WithLead("The keys it takes:", "pethost machine")
+		return fail.Failed("Your machine did not take this computer's key.").WithLead("The keys it takes:", "pethost machine"+target.WorkspaceFlag(a))
 	}
 	e := fail.Failed("Your machine's SSH does not answer at %s: %s. Try again in a minute.", host, fail.Innermost(failure.Cause))
 	e.Exit = fail.ExitLater

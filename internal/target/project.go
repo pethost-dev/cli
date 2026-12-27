@@ -240,9 +240,9 @@ func checkFile(ctx context.Context, a *app.App, file *File) error {
 		if err := MovedAway(ctx, a, file.ProjectID); err != nil {
 			return err
 		}
-		return file.notHere(state, machine)
+		return file.notHere(a, state, machine)
 	case Elsewhere:
-		return file.notHere(state, machine)
+		return file.notHere(a, state, machine)
 	case Replaced:
 		return file.replaced(a, machine)
 	case Namesake:

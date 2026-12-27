@@ -92,7 +92,7 @@ func (d *deploy) staleFile(state target.State) error {
 			return err
 		}
 		if yes {
-			d.project = target.Project{ID: d.file.ProjectID, Source: target.Picked, Workspace: target.FlagWorkspace(d.a)}
+			d.project = target.Project{ID: d.file.ProjectID, Source: target.Picked}
 			return nil
 		}
 		return d.nameNew("")
@@ -137,7 +137,7 @@ func (d *deploy) nameNew(suggested string) error {
 			return err
 		}
 
-		picked := target.Project{ID: id, Source: target.Picked, Workspace: target.FlagWorkspace(d.a)}
+		picked := target.Project{ID: id, Source: target.Picked}
 		if !d.exists(id) {
 			d.project, d.create = picked, true
 			d.sayNamedAfter(id)

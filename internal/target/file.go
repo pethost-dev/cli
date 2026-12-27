@@ -208,8 +208,8 @@ func Where(machine *pethost.GetMachineResponse) string {
 
 // notHere is the refusal of a .pethost whose project this machine does not have (Gone,
 // Elsewhere), with the command that puts the folder online here.
-func (f *File) notHere(state State, machine *pethost.GetMachineResponse) *fail.Error {
-	return fail.Failed("%s", f.Says(state, machine)).WithLead("To put this folder online here, run:", "pethost deploy")
+func (f *File) notHere(a *app.App, state State, machine *pethost.GetMachineResponse) *fail.Error {
+	return fail.Failed("%s", f.Says(state, machine)).WithLead("To put this folder online here, run:", "pethost deploy"+WorkspaceFlag(a))
 }
 
 // SameProject is nil when the project an answer holds is the one a .pethost named it by, as far
